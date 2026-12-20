@@ -1,0 +1,4 @@
+# Arquivos locais e temporários
+*.zip
+.DS_Store
+Thumbs.db
