@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ObraFlow</title>
+  <?!= include('Estilos'); ?>
+</head>
+<body>
+  <div id="barra-carregamento" class="barra-carregamento" hidden>
+    <div id="barra-preenchimento" class="barra-preenchimento"></div>
+  </div>
+  <div id="selo-carregamento" class="selo-carregamento" hidden>Carregando dados… <strong id="percentual-carregamento">0%</strong></div>
+  <header class="topo">
+    <button id="botao-menu-mobile" type="button" class="botao-icone" aria-label="Abrir ou fechar o menu" aria-expanded="false">☰</button>
+    <div class="topo-titulo">
+      <strong><?= nomeSistema ?></strong>
+      <span>Casa Forte Materiais de Construção</span>
+    </div>
+    <div class="topo-usuario">
+      <span id="badge-conexao" class="badge badge-neutro">Verificando conexão…</span>
+      <span id="chip-usuario" class="chip-usuario" hidden></span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="menu-lateral" class="menu-lateral" aria-label="Navegação principal">
+      <nav>
+        <button type="button" class="item-menu item-menu-ativo" data-vista="inicio">Início</button>
+        <button type="button" class="item-menu" data-vista="dashboard">Dashboard</button>
+        <p class="menu-rotulo">Módulos</p>
+        <div id="menu-modulos">
+          <p class="nota" id="menu-aviso">Entre para ver os módulos do seu perfil.</p>
+        </div>
+      </nav>
+      <p class="nota menu-rodape">Versão <span id="versao-sistema"><?= versao ?></span> · Ambiente <span id="ambiente-sistema"><?= ambiente ?></span><br>Desenvolvido por José Hassán Herrera García</p>
+    </aside>
+
+    <main class="conteudo">
+      <section id="vista-inicio" class="vista" aria-labelledby="titulo-inicio">
+        <h1 id="titulo-inicio">Início</h1>
+        <div class="grade-status" aria-live="polite">
+          <div class="status-item">
+            <span class="status-rotulo">Backend</span>
+            <strong id="estado-backend">Aguardando resposta</strong>
+          </div>
+          <div class="status-item">
+            <span class="status-rotulo">Banco ObraFlow_DB</span>
+            <strong id="estado-banco">Aguardando resposta</strong>
+          </div>
+          <div class="status-item">
+            <span class="status-rotulo">Sessão</span>
+            <strong id="estado-sessao">Não autenticado</strong>
+          </div>
+          <div class="status-item">
+            <span class="status-rotulo">Perfil</span>
+            <strong id="sessao-perfil">—</strong>
+          </div>
+        </div>
+
+        <section class="cartao" aria-labelledby="titulo-acesso">
+          <h2 id="titulo-acesso">Acesso</h2>
+          <p class="nota">
+            Entrada com identidade Google conferida contra a tabela de usuários.
+            Nenhuma senha é armazenada. O modo demonstrativo (usuários fictícios
+            Casa Forte) só aparece fora de produção quando habilitado e não tem
+            valor de segurança — serve apenas para demonstrar permissões.
+          </p>
+          <p class="nota">Usuário: <strong id="sessao-usuario">—</strong> · Módulos visíveis: <strong id="sessao-modulos">—</strong></p>
+          <div class="acoes">
+            <button id="botao-entrar" type="button">Entrar com identidade Google</button>
+            <label class="rotulo-inline" for="select-demo">Usuário demonstrativo</label>
+            <select id="select-demo" disabled></select>
+            <button id="botao-entrar-demo" type="button" disabled>Entrar (demonstração)</button>
+            <button id="botao-sair" type="button" disabled>Sair</button>
+            <button id="botao-matriz" type="button" disabled>Matriz de permissões</button>
+            <button id="botao-usuarios" type="button" disabled>Usuários</button>
+          </div>
+        </section>
+
+        <section class="cartao" aria-labelledby="titulo-atalhos">
+          <h2 id="titulo-atalhos">Atalhos</h2>
+          <div class="acoes">
+            <button id="botao-status" type="button">Atualizar status</button>
+            <button id="botao-ping" type="button">Testar comunicação com a API</button>
+          </div>
+          <p class="nota">Após entrar, use o menu lateral para abrir os módulos do seu perfil. As listagens são paginadas pelo servidor, com busca e ordenação.</p>
+        </section>
+      </section>
+
+      <section id="vista-dashboard" class="vista" aria-labelledby="titulo-dashboard" hidden>
+        <h1 id="titulo-dashboard">Dashboard</h1>
+        <p class="nota">Painel rápido com os indicadores de cada área, recalculados no servidor a cada abertura. Os valores consolidados com encargos dinâmicos estão em Relatórios.</p>
+        <section class="cartao" aria-labelledby="titulo-painel-dashboard">
+          <h2 id="titulo-painel-dashboard">Indicadores</h2>
+          <p class="nota" id="resumo-dashboard">Entre para ver os indicadores do seu perfil.</p>
+          <div class="acoes">
+            <button id="botao-atualizar-dashboard" type="button">Atualizar</button>
+          </div>
+          <div id="dashboard-blocos"></div>
+        </section>
+      </section>
+
+      <section id="vista-modulo" class="vista" aria-labelledby="titulo-modulo" hidden>
+        <h1 id="titulo-modulo">Módulo</h1>
+        <p class="nota" id="modulo-descricao"></p>
+        <div class="barra-listagem">
+          <label class="rotulo-inline" for="busca-listagem">Buscar</label>
+          <input id="busca-listagem" type="search" placeholder="Texto em qualquer campo…" autocomplete="off">
+          <button id="botao-buscar" type="button">Buscar</button>
+          <button id="botao-limpar-busca" type="button" class="botao-secundario">Limpar</button>
+          <label class="rotulo-inline" for="tamanho-pagina">Por página</label>
+          <select id="tamanho-pagina">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+        <p class="nota" id="resumo-listagem" aria-live="polite"></p>
+        <section class="cartao" id="painel-produtos" aria-labelledby="titulo-produtos" hidden>
+          <h2 id="titulo-produtos">Catálogo de produtos</h2>
+          <p class="nota" id="resumo-catalogo"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-categoria">Categoria</label>
+            <select id="filtro-categoria"><option value="">Todas</option></select>
+            <label class="rotulo-inline" for="filtro-status-produto">Status</label>
+            <select id="filtro-status-produto">
+              <option value="">Todos</option>
+              <option value="Ativo">Ativo</option>
+              <option value="Inativo">Inativo</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-situacao">Situação do estoque</label>
+            <select id="filtro-situacao">
+              <option value="">Todas</option>
+              <option value="OK">OK</option>
+              <option value="ABAIXO_DO_MINIMO">Abaixo do mínimo</option>
+              <option value="SEM_ESTOQUE">Sem estoque</option>
+              <option value="NEGATIVO">Negativo</option>
+              <option value="ACIMA_DO_MAXIMO">Acima do máximo</option>
+            </select>
+          </div>
+          <div class="acoes">
+            <button id="botao-novo-produto" type="button">Novo produto</button>
+            <button id="botao-nova-categoria" type="button" class="botao-secundario">Nova categoria</button>
+            <button id="botao-nova-subcategoria" type="button" class="botao-secundario">Nova subcategoria</button>
+            <button id="botao-nova-unidade" type="button" class="botao-secundario">Nova unidade</button>
+          </div>
+          <form id="form-produto" hidden>
+            <h3 id="titulo-form-produto">Novo produto</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fp-produto">Produto</label><input id="fp-produto" type="text" required></div>
+              <div class="campo-formulario"><label for="fp-apresentacao">Apresentação</label><input id="fp-apresentacao" type="text" required></div>
+              <div class="campo-formulario"><label for="fp-marca">Marca de referência</label><input id="fp-marca" type="text" required></div>
+              <div class="campo-formulario"><label for="fp-sku">SKU (vazio = gerar)</label><input id="fp-sku" type="text"></div>
+              <div class="campo-formulario"><label for="fp-codigo-barras">Código de barras</label><input id="fp-codigo-barras" type="text"></div>
+              <div class="campo-formulario"><label for="fp-categoria">Categoria</label><select id="fp-categoria" required></select></div>
+              <div class="campo-formulario"><label for="fp-subcategoria">Subcategoria</label><select id="fp-subcategoria" required></select></div>
+              <div class="campo-formulario"><label for="fp-unidade-compra">Unidade de compra</label><select id="fp-unidade-compra" required></select></div>
+              <div class="campo-formulario"><label for="fp-unidade-estoque">Unidade de estoque</label><select id="fp-unidade-estoque" required></select></div>
+              <div class="campo-formulario"><label for="fp-unidade-venda">Unidade de venda</label><select id="fp-unidade-venda" required></select></div>
+              <div class="campo-formulario"><label for="fp-fc">Fator compra → estoque</label><input id="fp-fc" type="number" min="1" step="1" value="1" required><span class="ajuda">1 unidade de compra = fator × unidade de estoque</span></div>
+              <div class="campo-formulario"><label for="fp-fv">Fator venda → estoque</label><input id="fp-fv" type="number" min="1" step="1" value="1" required><span class="ajuda">1 unidade de venda = fator × unidade de estoque</span></div>
+              <div class="campo-formulario" id="campo-custo"><label for="fp-custo">Custo de compra (R$)</label><input id="fp-custo" type="number" min="0.01" step="0.01" required></div>
+              <div class="campo-formulario"><label for="fp-preco">Preço de venda (R$)</label><input id="fp-preco" type="number" min="0.01" step="0.01" required></div>
+              <div class="campo-formulario"><label for="fp-minimo">Estoque mínimo</label><input id="fp-minimo" type="number" min="0" step="1" value="0"></div>
+              <div class="campo-formulario"><label for="fp-maximo">Estoque máximo (0 = sem teto)</label><input id="fp-maximo" type="number" min="0" step="1" value="0"></div>
+              <div class="campo-formulario"><label for="fp-localizacao">Localização</label><input id="fp-localizacao" type="text" list="lista-localizacoes" required><datalist id="lista-localizacoes"></datalist></div>
+              <div class="campo-formulario"><label for="fp-observacoes">Observações</label><textarea id="fp-observacoes" rows="2"></textarea></div>
+            </div>
+            <p class="nota">O saldo inicial é zero: o estoque entra por movimentação de abertura (F08). Custo e margem só são visíveis ao Proprietário.</p>
+            <div class="acoes">
+              <button id="botao-salvar-produto" type="submit">Salvar produto</button>
+              <button id="botao-cancelar-produto" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-categoria" hidden>
+            <h3>Nova categoria</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fc-nome">Nome da categoria</label><input id="fc-nome" type="text" required></div>
+              <div class="campo-formulario"><label for="fc-descricao">Descrição</label><input id="fc-descricao" type="text" required></div>
+              <div class="campo-formulario"><label for="fc-planejada">Quantidade planejada</label><input id="fc-planejada" type="number" min="0" step="1" value="0"></div>
+            </div>
+            <div class="acoes">
+              <button type="submit">Salvar categoria</button>
+              <button id="botao-cancelar-categoria" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-subcategoria" hidden>
+            <h3>Nova subcategoria</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fs-categoria">Categoria</label><select id="fs-categoria" required></select></div>
+              <div class="campo-formulario"><label for="fs-nome">Nome da subcategoria</label><input id="fs-nome" type="text" required></div>
+            </div>
+            <div class="acoes">
+              <button type="submit">Salvar subcategoria</button>
+              <button id="botao-cancelar-subcategoria" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-unidade" hidden>
+            <h3>Nova unidade de medida</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fu-codigo">Código (ex.: cx)</label><input id="fu-codigo" type="text" required></div>
+              <div class="campo-formulario"><label for="fu-nome">Nome (ex.: caixa)</label><input id="fu-nome" type="text"></div>
+            </div>
+            <div class="acoes">
+              <button type="submit">Salvar unidade</button>
+              <button id="botao-cancelar-unidade" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-cadastros" aria-labelledby="titulo-cadastros" hidden>
+          <h2 id="titulo-cadastros">Cadastros</h2>
+          <p class="nota" id="resumo-cadastros"></p>
+          <div class="barra-listagem" id="filtros-fornecedores">
+            <label class="rotulo-inline" for="filtro-categoria-fornecedor">Categoria atendida</label>
+            <select id="filtro-categoria-fornecedor"><option value="">Todas</option></select>
+            <label class="rotulo-inline" for="filtro-status-fornecedor">Status</label>
+            <select id="filtro-status-fornecedor">
+              <option value="">Todos</option>
+              <option value="Ativo">Ativo</option>
+              <option value="Inativo">Inativo</option>
+            </select>
+          </div>
+          <div class="barra-listagem" id="filtros-clientes" hidden>
+            <label class="rotulo-inline" for="filtro-tipo-cliente">Tipo</label>
+            <select id="filtro-tipo-cliente"><option value="">Todos</option></select>
+            <label class="rotulo-inline" for="filtro-status-cliente">Status</label>
+            <select id="filtro-status-cliente">
+              <option value="">Todos</option>
+              <option value="Ativo">Ativo</option>
+              <option value="Inativo">Inativo</option>
+              <option value="Restrição de crédito">Restrição de crédito</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-situacao-credito">Situação de crédito</label>
+            <select id="filtro-situacao-credito">
+              <option value="">Todas</option>
+              <option value="DENTRO_DO_LIMITE">Dentro do limite</option>
+              <option value="SOBRE_O_LIMITE">Sobre o limite</option>
+              <option value="SEM_LIMITE">Sem limite</option>
+              <option value="RESTRICAO_DE_CREDITO">Restrição de crédito</option>
+              <option value="INATIVO">Inativo</option>
+            </select>
+          </div>
+          <div class="acoes">
+            <button id="botao-novo-fornecedor" type="button">Novo fornecedor</button>
+            <button id="botao-novo-cliente" type="button">Novo cliente</button>
+          </div>
+          <form id="form-fornecedor" hidden>
+            <h3 id="titulo-form-fornecedor">Novo fornecedor</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="ff-razao">Razão social</label><input id="ff-razao" type="text" required></div>
+              <div class="campo-formulario"><label for="ff-fantasia">Nome fantasia</label><input id="ff-fantasia" type="text" required></div>
+              <div class="campo-formulario"><label for="ff-especialidade">Especialidade</label><input id="ff-especialidade" type="text" required></div>
+              <div class="campo-formulario"><label for="ff-condicao">Condição de pagamento</label><input id="ff-condicao" type="text" list="lista-condicoes-fornecedor" required><datalist id="lista-condicoes-fornecedor"></datalist></div>
+              <div class="campo-formulario"><label for="ff-prazo">Prazo de entrega (dias)</label><input id="ff-prazo" type="number" min="0" step="1" value="3" required></div>
+              <div class="campo-formulario"><label for="ff-cidade">Cidade de referência</label><input id="ff-cidade" type="text" required></div>
+              <div class="campo-formulario"><label for="ff-cnpj">CNPJ (opcional)</label><input id="ff-cnpj" type="text"></div>
+              <div class="campo-formulario"><label for="ff-telefone">Telefone (opcional)</label><input id="ff-telefone" type="text"></div>
+              <div class="campo-formulario"><label for="ff-email">E-mail (opcional)</label><input id="ff-email" type="email"></div>
+              <div class="campo-formulario"><label for="ff-endereco">Endereço (opcional)</label><input id="ff-endereco" type="text"></div>
+              <div class="campo-formulario"><label>Categorias atendidas</label><div id="ff-categorias" class="lista-checkbox"></div></div>
+              <div class="campo-formulario"><label for="ff-observacoes">Observações</label><textarea id="ff-observacoes" rows="2"></textarea></div>
+            </div>
+            <div class="acoes">
+              <button type="submit">Salvar fornecedor</button>
+              <button id="botao-cancelar-fornecedor" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-cliente" hidden>
+            <h3 id="titulo-form-cliente">Novo cliente</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fcl-nome">Nome</label><input id="fcl-nome" type="text" required></div>
+              <div class="campo-formulario"><label for="fcl-fantasia">Nome fantasia (opcional)</label><input id="fcl-fantasia" type="text"></div>
+              <div class="campo-formulario"><label for="fcl-tipo">Tipo de cliente</label><select id="fcl-tipo" required></select></div>
+              <div class="campo-formulario"><label for="fcl-documento">Documento</label><input id="fcl-documento" type="text" required></div>
+              <div class="campo-formulario"><label for="fcl-telefone">Telefone</label><input id="fcl-telefone" type="text" required></div>
+              <div class="campo-formulario"><label for="fcl-email">E-mail</label><input id="fcl-email" type="email" required></div>
+              <div class="campo-formulario"><label for="fcl-cidade">Cidade</label><input id="fcl-cidade" type="text" list="lista-cidades-cliente" required><datalist id="lista-cidades-cliente"></datalist></div>
+              <div class="campo-formulario"><label for="fcl-uf">UF</label><select id="fcl-uf" required></select></div>
+              <div class="campo-formulario"><label for="fcl-condicao">Condição de pagamento preferencial</label><input id="fcl-condicao" type="text" list="lista-condicoes-cliente" required><datalist id="lista-condicoes-cliente"></datalist></div>
+              <div class="campo-formulario" id="campo-limite-cliente"><label for="fcl-limite">Limite de crédito (R$, só Proprietário)</label><input id="fcl-limite" type="number" min="0" step="1" value="0"></div>
+              <div class="campo-formulario"><label for="fcl-observacoes">Observações</label><textarea id="fcl-observacoes" rows="2"></textarea></div>
+            </div>
+            <p class="nota">O limite de crédito só é visível e definido pelo Proprietário. Sem limite definido, o cliente compra à vista ou com alçada do Proprietário.</p>
+            <div class="acoes">
+              <button type="submit">Salvar cliente</button>
+              <button id="botao-cancelar-cliente" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-estoque" aria-labelledby="titulo-estoque" hidden>
+          <h2 id="titulo-estoque">Estoque</h2>
+          <p class="nota" id="resumo-estoque"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-categoria-estoque">Categoria</label>
+            <select id="filtro-categoria-estoque"><option value="">Todas</option></select>
+            <label class="rotulo-inline" for="filtro-situacao-estoque">Situação</label>
+            <select id="filtro-situacao-estoque">
+              <option value="">Todas</option>
+              <option value="OK">OK</option>
+              <option value="ABAIXO_DO_MINIMO">Abaixo do mínimo</option>
+              <option value="SEM_ESTOQUE">Sem estoque</option>
+              <option value="NEGATIVO">Negativo</option>
+              <option value="ACIMA_DO_MAXIMO">Acima do máximo</option>
+            </select>
+          </div>
+          <div class="acoes">
+            <button id="botao-abertura-estoque" type="button">Movimentação de abertura</button>
+            <button id="botao-ajuste-estoque" type="button" class="botao-secundario">Ajuste de inventário</button>
+            <button id="botao-avaliar-saida" type="button" class="botao-secundario">Avaliar saída</button>
+          </div>
+          <form id="form-abertura-estoque" hidden>
+            <h3>Abertura de estoque (produto sem movimentações)</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fe-produto-abertura">Produto</label><select id="fe-produto-abertura" required></select></div>
+              <div class="campo-formulario"><label for="fe-quantidade-abertura">Quantidade</label><input id="fe-quantidade-abertura" type="number" min="0" step="any" required></div>
+              <div class="campo-formulario"><label for="fe-unidade-abertura">Unidade da quantidade</label>
+                <select id="fe-unidade-abertura">
+                  <option value="estoque">Unidade de estoque</option>
+                  <option value="compra">Unidade de compra</option>
+                  <option value="venda">Unidade de venda</option>
+                </select></div>
+            </div>
+            <p class="nota">O saldo inicial entra por movimentação, não pelo cadastro. A conversão usa o fator do produto.</p>
+            <div class="acoes">
+              <button type="submit">Registrar abertura</button>
+              <button id="botao-cancelar-abertura" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-ajuste-estoque" hidden>
+            <h3>Ajuste por inventário físico (somente Proprietário)</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fe-produto-ajuste">Produto</label><select id="fe-produto-ajuste" required></select></div>
+              <div class="campo-formulario"><label for="fe-contada-ajuste">Quantidade contada (unidade de estoque)</label><input id="fe-contada-ajuste" type="number" min="0" step="1" required></div>
+              <div class="campo-formulario"><label for="fe-motivo-ajuste">Motivo</label><input id="fe-motivo-ajuste" type="text" required></div>
+            </div>
+            <p class="nota">A diferença entre a contagem e o saldo vira movimentação auditada; o histórico nunca é editado.</p>
+            <div class="acoes">
+              <button type="submit">Registrar ajuste</button>
+              <button id="botao-cancelar-ajuste" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-avaliar-saida" hidden>
+            <h3>Avaliar saída (sem movimentar)</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fe-produto-saida">Produto</label><select id="fe-produto-saida" required></select></div>
+              <div class="campo-formulario"><label for="fe-quantidade-saida">Quantidade</label><input id="fe-quantidade-saida" type="number" min="0" step="any" required></div>
+              <div class="campo-formulario"><label for="fe-unidade-saida">Unidade da quantidade</label>
+                <select id="fe-unidade-saida">
+                  <option value="venda">Unidade de venda</option>
+                  <option value="estoque">Unidade de estoque</option>
+                  <option value="compra">Unidade de compra</option>
+                </select></div>
+            </div>
+            <p class="nota" id="avaliacao-saida-resultado" aria-live="polite"></p>
+            <div class="acoes">
+              <button type="submit">Avaliar</button>
+              <button id="botao-cancelar-avaliar" type="button" class="botao-secundario">Fechar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-compras" aria-labelledby="titulo-compras" hidden>
+          <h2 id="titulo-compras">Compras e contas a pagar</h2>
+          <p class="nota" id="resumo-compras"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-status-compra">Status</label>
+            <select id="filtro-status-compra">
+              <option value="">Todas</option>
+              <option value="Pendente">Pendente</option>
+              <option value="Parcialmente recebida">Parcialmente recebida</option>
+              <option value="Recebida">Recebida</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-fornecedor-compra">Fornecedor</label>
+            <select id="filtro-fornecedor-compra"><option value="">Todos</option></select>
+          </div>
+          <div class="acoes">
+            <button id="botao-nova-compra" type="button">Nova compra</button>
+            <button id="botao-valorizacao" type="button" class="botao-secundario">Valorização do estoque (CMP)</button>
+          </div>
+          <p class="nota" id="valorizacao-resultado" aria-live="polite"></p>
+          <form id="form-compra" hidden>
+            <h3>Nova compra (confirmação — sem entrada nem contas até o recebimento)</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fcp-fornecedor">Fornecedor</label><select id="fcp-fornecedor" required></select></div>
+              <div class="campo-formulario"><label for="fcp-data-pedido">Data do pedido</label><input id="fcp-data-pedido" type="date" required></div>
+              <div class="campo-formulario"><label for="fcp-condicao">Condição de pagamento</label><select id="fcp-condicao" required></select></div>
+              <div class="campo-formulario"><label for="fcp-forma">Forma de pagamento</label><select id="fcp-forma" required></select></div>
+              <div class="campo-formulario"><label for="fcp-frete">Frete (R$, inteiro)</label><input id="fcp-frete" type="number" min="0" step="1" value="0"></div>
+              <div class="campo-formulario"><label for="fcp-aprovador">Aprovador do desconto (se acima da alçada)</label><input id="fcp-aprovador" type="text" placeholder="USR-0000"></div>
+            </div>
+            <h4>Itens</h4>
+            <div id="fcp-itens"></div>
+            <div class="acoes">
+              <button id="botao-adicionar-item" type="button" class="botao-secundario">Adicionar item</button>
+            </div>
+            <p class="nota">O custo nasce da relação produto×fornecedor (F07) e pode ser ajustado por compra. Totais são calculados pelo backend (CB-01/CB-02).</p>
+            <div class="acoes">
+              <button type="submit">Confirmar compra</button>
+              <button id="botao-cancelar-compra-form" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-recebimento" hidden>
+            <h3>Recebimento da compra <span id="recebimento-compra-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fcp-data-recebimento">Data do recebimento</label><input id="fcp-data-recebimento" type="date" required></div>
+            </div>
+            <div id="fcp-recebimento-itens"></div>
+            <p class="nota">A entrada de estoque e as contas a pagar nascem só do recebido (parcial fatura proporcional ao recebido líquido, CB-13).</p>
+            <div class="acoes">
+              <button type="submit">Registrar recebimento</button>
+              <button id="botao-cancelar-recebimento" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-pagamento" hidden>
+            <h3>Pagamento da conta <span id="pagamento-conta-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fcp-valor-pago">Valor pago (R$)</label><input id="fcp-valor-pago" type="number" min="0" step="0.01" required></div>
+              <div class="campo-formulario"><label for="fcp-data-pagamento">Data do pagamento</label><input id="fcp-data-pagamento" type="date" required></div>
+              <div class="campo-formulario"><label for="fcp-forma-pagamento">Forma</label><select id="fcp-forma-pagamento" required></select></div>
+              <div class="campo-formulario"><label for="fcp-conta-origem">Conta de origem</label><select id="fcp-conta-origem" required></select></div>
+              <div class="campo-formulario"><label for="fcp-comprovante">Comprovante (referência)</label><input id="fcp-comprovante" type="text"></div>
+            </div>
+            <p class="nota" id="pagamento-saldo-nota"></p>
+            <div class="acoes">
+              <button type="submit">Registrar pagamento</button>
+              <button id="botao-cancelar-pagamento" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-cancelar-compra" hidden>
+            <h3>Cancelar compra <span id="cancelar-compra-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fcp-motivo-cancelamento">Motivo</label><input id="fcp-motivo-cancelamento" type="text" required></div>
+            </div>
+            <p class="nota">Compra parcialmente recebida cancela só o saldo pendente; o recebido e suas contas permanecem. Nada é apagado.</p>
+            <div class="acoes">
+              <button type="submit">Confirmar cancelamento</button>
+              <button id="botao-cancelar-cancelamento" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-vendas" aria-labelledby="titulo-vendas" hidden>
+          <h2 id="titulo-vendas">Vendas e contas a receber</h2>
+          <p class="nota" id="resumo-vendas"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-status-venda">Status</label>
+            <select id="filtro-status-venda">
+              <option value="">Todas</option>
+              <option value="Paga">Paga</option>
+              <option value="Parcialmente paga">Parcialmente paga</option>
+              <option value="Pendente">Pendente</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-cliente-venda">Cliente</label>
+            <select id="filtro-cliente-venda"><option value="">Todos</option></select>
+          </div>
+          <div class="acoes">
+            <button id="botao-nova-venda" type="button">Nova venda</button>
+          </div>
+          <p class="nota" id="vendas-alertas" aria-live="polite"></p>
+          <form id="form-venda" hidden>
+            <h3>Nova venda (confirmação — gera contas a receber; a saída de estoque nasce na expedição)</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fvd-cliente">Cliente</label><select id="fvd-cliente" required></select></div>
+              <div class="campo-formulario"><label for="fvd-data-venda">Data da venda</label><input id="fvd-data-venda" type="date" required></div>
+              <div class="campo-formulario"><label for="fvd-canal">Canal</label><select id="fvd-canal" required></select></div>
+              <div class="campo-formulario"><label for="fvd-tipo">Tipo</label><select id="fvd-tipo" required></select></div>
+              <div class="campo-formulario"><label for="fvd-condicao">Condição de pagamento</label><select id="fvd-condicao" required></select></div>
+              <div class="campo-formulario"><label for="fvd-forma">Forma de pagamento</label><select id="fvd-forma" required></select></div>
+              <div class="campo-formulario"><label for="fvd-entrada">Entrada (R$, opcional)</label><input id="fvd-entrada" type="number" min="0" step="0.01" placeholder="0,00"></div>
+              <div class="campo-formulario"><label for="fvd-desconto">Desconto total (R$)</label><input id="fvd-desconto" type="number" min="0" step="0.01" value="0"></div>
+              <div class="campo-formulario"><label for="fvd-frete">Frete (R$, inteiro)</label><input id="fvd-frete" type="number" min="0" step="1" value="0"></div>
+              <div class="campo-formulario"><label for="fvd-aprovador">Aprovador do desconto (se acima da alçada)</label><input id="fvd-aprovador" type="text" placeholder="USR-0000"></div>
+              <div class="campo-formulario"><label for="fvd-alcada-credito">Alçada de crédito — Proprietário (se exigida)</label><input id="fvd-alcada-credito" type="text" placeholder="USR-0000"></div>
+            </div>
+            <h4>Itens</h4>
+            <div id="fvd-itens"></div>
+            <div class="acoes">
+              <button id="botao-adicionar-item-venda" type="button" class="botao-secundario">Adicionar item</button>
+            </div>
+            <p class="nota">O preço nasce do catálogo e pode ser ajustado por venda. Totais, rateio do desconto (CB-05) e contas (CB-14) são calculados pelo backend; desconto acima da alçada e crédito acima do limite exigem aprovação do Proprietário.</p>
+            <div class="acoes">
+              <button type="submit">Confirmar venda</button>
+              <button id="botao-cancelar-venda-form" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-expedicao" hidden>
+            <h3>Expedição da venda <span id="expedicao-venda-numero"></span></h3>
+            <div id="fvd-expedicao-itens"></div>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fvd-alcada-expedicao">Alçada para saldo negativo — Proprietário (se exigida)</label><input id="fvd-alcada-expedicao" type="text" placeholder="USR-0000"></div>
+            </div>
+            <p class="nota">A saída de estoque nasce só da expedição (CB-07/CB-08); saldo negativo exige alçada do Proprietário e fica visível.</p>
+            <div class="acoes">
+              <button type="submit">Registrar expedição</button>
+              <button id="botao-cancelar-expedicao" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-recebimento-conta" hidden>
+            <h3>Recebimento da conta <span id="recebimento-conta-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fvd-valor-recebido">Valor recebido (R$)</label><input id="fvd-valor-recebido" type="number" min="0" step="0.01" required></div>
+              <div class="campo-formulario"><label for="fvd-data-recebimento">Data do recebimento</label><input id="fvd-data-recebimento" type="date" required></div>
+              <div class="campo-formulario"><label for="fvd-forma-recebimento">Forma</label><select id="fvd-forma-recebimento" required></select></div>
+              <div class="campo-formulario"><label for="fvd-conta-destino">Conta de destino</label><select id="fvd-conta-destino" required></select></div>
+              <div class="campo-formulario"><label for="fvd-comprovante">Comprovante (referência)</label><input id="fvd-comprovante" type="text"></div>
+            </div>
+            <p class="nota" id="recebimento-saldo-nota"></p>
+            <div class="acoes">
+              <button type="submit">Registrar recebimento</button>
+              <button id="botao-cancelar-recebimento-conta" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-cancelar-venda" hidden>
+            <h3>Cancelar venda <span id="cancelar-venda-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fvd-motivo-cancelamento">Motivo</label><input id="fvd-motivo-cancelamento" type="text" required></div>
+            </div>
+            <p class="nota">Só cancela venda sem recebimento confirmado e sem expedição; as contas viram Cancelada e nada é apagado. Venda com recebimento ou expedição se corrige com estorno/retorno (F11/F12).</p>
+            <div class="acoes">
+              <button type="submit">Confirmar cancelamento</button>
+              <button id="botao-cancelar-cancelamento-venda" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-pedidos" aria-labelledby="titulo-pedidos" hidden>
+          <h2 id="titulo-pedidos">Pedidos (orçamentos)</h2>
+          <p class="nota" id="resumo-pedidos"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-status-pedido">Status</label>
+            <select id="filtro-status-pedido">
+              <option value="">Todos</option>
+              <option value="Em aberto">Em aberto</option>
+              <option value="Aguardando confirmação">Aguardando confirmação</option>
+              <option value="Em negociação">Em negociação</option>
+              <option value="Confirmado">Confirmado</option>
+              <option value="Convertido em venda">Convertido em venda</option>
+              <option value="Recusado">Recusado</option>
+              <option value="Cancelado">Cancelado</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-cliente-pedido">Cliente</label>
+            <select id="filtro-cliente-pedido"><option value="">Todos</option></select>
+          </div>
+          <div class="acoes">
+            <button id="botao-novo-pedido" type="button">Novo pedido</button>
+          </div>
+          <p class="nota" id="pedidos-alertas" aria-live="polite"></p>
+          <form id="form-pedido" hidden>
+            <h3 id="titulo-form-pedido">Novo pedido</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fpd-cliente">Cliente</label><select id="fpd-cliente" required></select></div>
+              <div class="campo-formulario"><label for="fpd-data-pedido">Data do pedido</label><input id="fpd-data-pedido" type="date" required></div>
+              <div class="campo-formulario"><label for="fpd-data-prevista">Data prevista</label><input id="fpd-data-prevista" type="date"></div>
+              <div class="campo-formulario"><label for="fpd-canal">Canal de origem</label><select id="fpd-canal" required></select></div>
+              <div class="campo-formulario"><label for="fpd-status">Status inicial</label><select id="fpd-status"></select></div>
+              <div class="campo-formulario"><label for="fpd-observacoes">Observações</label><input id="fpd-observacoes" type="text"></div>
+            </div>
+            <h4>Itens</h4>
+            <div id="fpd-itens"></div>
+            <div class="acoes">
+              <button id="botao-adicionar-item-pedido" type="button" class="botao-secundario">Adicionar item</button>
+            </div>
+            <p class="nota">Pedido é orçamento: não gera contas nem baixa estoque. O preço nasce do catálogo e pode ser ajustado; o desconto por item vira desconto comercial na conversão. Pedido confirmado não se edita — corrija cancelando e criando um novo.</p>
+            <div class="acoes">
+              <button type="submit">Salvar pedido</button>
+              <button id="botao-cancelar-pedido-form" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-transicao-pedido" hidden>
+            <h3>Transição do pedido <span id="transicao-pedido-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fpd-novo-status">Novo status</label><select id="fpd-novo-status" required></select></div>
+              <div class="campo-formulario"><label for="fpd-motivo-transicao">Motivo (obrigatório ao recusar/cancelar)</label><input id="fpd-motivo-transicao" type="text"></div>
+            </div>
+            <p class="nota">Confirmar, recusar e cancelar exigem permissão de aprovação. Nada é apagado: o cancelamento fica registrado com motivo e auditoria.</p>
+            <div class="acoes">
+              <button type="submit">Aplicar transição</button>
+              <button id="botao-cancelar-transicao-pedido" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-converter-pedido" hidden>
+            <h3>Converter em venda — pedido <span id="converter-pedido-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fpd-conv-data">Data da venda</label><input id="fpd-conv-data" type="date" required></div>
+              <div class="campo-formulario"><label for="fpd-conv-tipo">Tipo</label><select id="fpd-conv-tipo" required></select></div>
+              <div class="campo-formulario"><label for="fpd-conv-condicao">Condição de pagamento</label><select id="fpd-conv-condicao" required></select></div>
+              <div class="campo-formulario"><label for="fpd-conv-forma">Forma de pagamento</label><select id="fpd-conv-forma" required></select></div>
+              <div class="campo-formulario"><label for="fpd-conv-entrada">Entrada (R$, opcional)</label><input id="fpd-conv-entrada" type="number" min="0" step="0.01" placeholder="0,00"></div>
+              <div class="campo-formulario"><label for="fpd-conv-desconto">Desconto adicional (R$)</label><input id="fpd-conv-desconto" type="number" min="0" step="0.01" value="0"></div>
+              <div class="campo-formulario"><label for="fpd-conv-frete">Frete (R$, inteiro)</label><input id="fpd-conv-frete" type="number" min="0" step="1" value="0"></div>
+              <div class="campo-formulario"><label for="fpd-conv-aprovador">Aprovador do desconto (se acima da alçada)</label><input id="fpd-conv-aprovador" type="text" placeholder="USR-0000"></div>
+              <div class="campo-formulario"><label for="fpd-conv-alcada-credito">Alçada de crédito — Proprietário (se exigida)</label><input id="fpd-conv-alcada-credito" type="text" placeholder="USR-0000"></div>
+            </div>
+            <p class="nota" id="converter-pedido-nota"></p>
+            <div class="acoes">
+              <button type="submit">Converter em venda</button>
+              <button id="botao-cancelar-conversao-pedido" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-entregas" aria-labelledby="titulo-entregas" hidden>
+          <h2 id="titulo-entregas">Entregas</h2>
+          <p class="nota" id="resumo-entregas"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-status-entrega">Status</label>
+            <select id="filtro-status-entrega">
+              <option value="">Todas</option>
+              <option value="Aguardando agendamento">Aguardando agendamento</option>
+              <option value="Agendada">Agendada</option>
+              <option value="Em separação">Em separação</option>
+              <option value="Saiu para entrega">Saiu para entrega</option>
+              <option value="Entregue">Entregue</option>
+              <option value="Não entregue">Não entregue</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+          </div>
+          <div class="acoes">
+            <button id="botao-nova-entrega" type="button">Nova entrega</button>
+          </div>
+          <p class="nota" id="entregas-alertas" aria-live="polite"></p>
+          <form id="form-entrega" hidden>
+            <h3>Nova entrega</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fen-venda">Venda</label><select id="fen-venda" required></select></div>
+              <div class="campo-formulario"><label for="fen-endereco">Endereço de entrega</label><input id="fen-endereco" type="text" required></div>
+              <div class="campo-formulario"><label for="fen-tipo">Tipo de entrega</label><select id="fen-tipo" required></select></div>
+              <div class="campo-formulario"><label for="fen-responsavel">Responsável</label><select id="fen-responsavel" required></select></div>
+              <div class="campo-formulario"><label for="fen-custo">Custo de entrega (R$, inteiro)</label><input id="fen-custo" type="number" min="0" step="1" value="0"></div>
+              <div class="campo-formulario"><label for="fen-agendamento">Agendamento (opcional)</label><input id="fen-agendamento" type="date"></div>
+            </div>
+            <h4>Itens planejados (teto: quantidade da venda ainda não expedida)</h4>
+            <div id="fen-itens"></div>
+            <p class="nota">A entrega planeja a carga; a saída de estoque nasce só ao registrar a saída (CB-07/CB-08), e o retorno comprovado gera entrada compensatória (CB-09). Entrega ≠ saída de estoque.</p>
+            <div class="acoes">
+              <button type="submit">Criar entrega</button>
+              <button id="botao-cancelar-entrega-form" type="button" class="botao-secundario">Cancelar</button>
+            </div>
+          </form>
+          <form id="form-agendar-entrega" hidden>
+            <h3>Agendar entrega <span id="agendar-entrega-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fen-data-agendamento">Data de agendamento</label><input id="fen-data-agendamento" type="date" required></div>
+            </div>
+            <div class="acoes">
+              <button type="submit">Agendar</button>
+              <button id="botao-cancelar-agendamento-entrega" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-saida-entrega" hidden>
+            <h3>Registrar saída — entrega <span id="saida-entrega-numero"></span></h3>
+            <div id="fen-saida-itens"></div>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fen-data-saida">Data de saída</label><input id="fen-data-saida" type="date" required></div>
+              <div class="campo-formulario"><label for="fen-alcada-saida">Alçada para saldo negativo — Proprietário (se exigida)</label><input id="fen-alcada-saida" type="text" placeholder="USR-0000"></div>
+            </div>
+            <p class="nota">Ajuste as quantidades para a carga real que saiu; item com 0 não embarcou. Saldo negativo exige alçada do Proprietário e fica visível.</p>
+            <div class="acoes">
+              <button type="submit">Registrar saída</button>
+              <button id="botao-cancelar-saida-entrega" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-confirmar-entrega" hidden>
+            <h3>Confirmar entrega <span id="confirmar-entrega-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fen-data-entrega">Data da entrega</label><input id="fen-data-entrega" type="date" required></div>
+              <div class="campo-formulario"><label for="fen-comprovante-entrega">Comprovante (referência)</label><input id="fen-comprovante-entrega" type="text" required></div>
+            </div>
+            <div class="acoes">
+              <button type="submit">Confirmar entrega</button>
+              <button id="botao-cancelar-confirmacao-entrega" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-nao-entrega" hidden>
+            <h3>Não entregue — entrega <span id="nao-entrega-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fen-motivo-nao-entrega">Motivo</label><input id="fen-motivo-nao-entrega" type="text" required></div>
+            </div>
+            <p class="nota">A carga continua fora: registre o retorno comprovado (CB-09) antes de reagendar ou cancelar.</p>
+            <div class="acoes">
+              <button type="submit">Registrar não entrega</button>
+              <button id="botao-cancelar-nao-entrega" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-cancelar-entrega" hidden>
+            <h3>Cancelar entrega <span id="cancelar-entrega-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fen-motivo-cancelamento-entrega">Motivo</label><input id="fen-motivo-cancelamento-entrega" type="text" required></div>
+            </div>
+            <p class="nota">Entrega com carga fora só cancela após retorno total comprovado. Nada é apagado.</p>
+            <div class="acoes">
+              <button type="submit">Confirmar cancelamento</button>
+              <button id="botao-cancelar-cancelamento-entrega" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-retorno-entrega" hidden>
+            <h3>Retorno comprovado (CB-09) — entrega <span id="retorno-entrega-numero"></span></h3>
+            <div id="fen-retorno-itens"></div>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fen-motivo-retorno">Motivo</label><input id="fen-motivo-retorno" type="text" required></div>
+              <div class="campo-formulario"><label for="fen-comprovante-retorno">Comprovante (referência)</label><input id="fen-comprovante-retorno" type="text"></div>
+            </div>
+            <p class="nota">O retorno gera entrada compensatória no estoque — nunca apaga a saída. O teto é a carga saída menos retornos já registrados.</p>
+            <div class="acoes">
+              <button type="submit">Registrar retorno</button>
+              <button id="botao-cancelar-retorno-entrega" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+        </section>
+        <div class="tabela-rolavel">
+          <table class="tabela" id="tabela-listagem">
+            <thead id="tabela-cabecalho"></thead>
+            <tbody id="tabela-corpo"></tbody>
+          </table>
+        </div>
+        <div class="paginacao">
+          <button id="botao-pagina-anterior" type="button" class="botao-secundario">Anterior</button>
+          <span id="indicador-pagina">—</span>
+          <button id="botao-pagina-proxima" type="button" class="botao-secundario">Próxima</button>
+        </div>
+        <section class="cartao" id="painel-contas-pagar" aria-labelledby="titulo-contas-pagar" hidden>
+          <h2 id="titulo-contas-pagar">Contas a pagar (consolidação F12)</h2>
+          <p class="nota" id="resumo-contas-pagar"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-status-conta-pagar">Status</label>
+            <select id="filtro-status-conta-pagar">
+              <option value="">Todas</option>
+              <option value="Pendente">Pendente</option>
+              <option value="Parcialmente paga">Parcialmente paga</option>
+              <option value="Paga">Paga</option>
+              <option value="Vencida">Vencida</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-fornecedor-conta">Fornecedor</label>
+            <select id="filtro-fornecedor-conta"><option value="">Todos</option></select>
+            <label class="rotulo-inline" for="filtro-vencidas-pagar">Situação</label>
+            <select id="filtro-vencidas-pagar">
+              <option value="">Todas</option>
+              <option value="vencidas">Somente vencidas</option>
+              <option value="abertas">Somente abertas</option>
+            </select>
+          </div>
+          <p class="nota">Saldo e status são derivados em leitura (CB-15/16/17, teto de encargos de 90 dias — TAR04-P02). As baixas nascem em Compras (F09); aqui a conta é consultada, envelhecida (CB-22) e a baixa pode ser estornada com aprovação. Clique em uma linha para ver pagamentos, caixa e estornar.</p>
+          <form id="form-estorno-pagamento" hidden>
+            <h3>Estornar pagamento <span id="estorno-pagamento-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fct-data-estorno-pagamento">Data do estorno</label><input id="fct-data-estorno-pagamento" type="date" required></div>
+              <div class="campo-formulario"><label for="fct-motivo-estorno-pagamento">Motivo</label><input id="fct-motivo-estorno-pagamento" type="text" required></div>
+            </div>
+            <p class="nota">O estorno nunca apaga a baixa: o pagamento vira Estornado, o movimento de caixa original é marcado Estornada e um movimento compensatório reabre o saldo da conta. Exige aprovação (Proprietário).</p>
+            <div class="acoes">
+              <button type="submit">Confirmar estorno</button>
+              <button id="botao-cancelar-estorno-pagamento" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-contas-receber" aria-labelledby="titulo-contas-receber" hidden>
+          <h2 id="titulo-contas-receber">Contas a receber (consolidação F12)</h2>
+          <p class="nota" id="resumo-contas-receber"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-status-conta-receber">Status</label>
+            <select id="filtro-status-conta-receber">
+              <option value="">Todas</option>
+              <option value="Pendente">Pendente</option>
+              <option value="Parcialmente paga">Parcialmente paga</option>
+              <option value="Paga">Paga</option>
+              <option value="Vencida">Vencida</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-cliente-conta">Cliente</label>
+            <select id="filtro-cliente-conta"><option value="">Todos</option></select>
+            <label class="rotulo-inline" for="filtro-vencidas-receber">Situação</label>
+            <select id="filtro-vencidas-receber">
+              <option value="">Todas</option>
+              <option value="vencidas">Somente vencidas</option>
+              <option value="abertas">Somente abertas</option>
+            </select>
+          </div>
+          <p class="nota" id="creditos-resumo"></p>
+          <p class="nota">Saldo e status são derivados em leitura (CB-15/16/17, teto de encargos de 120 dias — TAR04-P02). As baixas nascem em Vendas (F10); aqui a conta é consultada, envelhecida (CB-22), o recebimento pode ser estornado com aprovação e os créditos do cliente (excesso de recebimento) são exibidos. Clique em uma linha para ver recebimentos, caixa, créditos e estornar.</p>
+          <form id="form-estorno-recebimento" hidden>
+            <h3>Estornar recebimento <span id="estorno-recebimento-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fct-data-estorno-recebimento">Data do estorno</label><input id="fct-data-estorno-recebimento" type="date" required></div>
+              <div class="campo-formulario"><label for="fct-motivo-estorno-recebimento">Motivo</label><input id="fct-motivo-estorno-recebimento" type="text" required></div>
+            </div>
+            <p class="nota">O estorno nunca apaga a baixa: o recebimento vira Estornado, o caixa original é marcado Estornada, um movimento compensatório reabre a conta e o crédito aberto gerado pelo excesso desta baixa é encerrado. Exige aprovação (Proprietário).</p>
+            <div class="acoes">
+              <button type="submit">Confirmar estorno</button>
+              <button id="botao-cancelar-estorno-recebimento" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-despesas" aria-labelledby="titulo-despesas" hidden>
+          <h2 id="titulo-despesas">Despesas (F13)</h2>
+          <p class="nota" id="resumo-despesas"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-status-despesa">Status</label>
+            <select id="filtro-status-despesa">
+              <option value="">Todas</option>
+              <option value="Pendente">Pendente</option>
+              <option value="Vencida">Vencida</option>
+              <option value="Paga">Paga</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-categoria-despesa">Categoria</label>
+            <select id="filtro-categoria-despesa"><option value="">Todas</option></select>
+            <label class="rotulo-inline" for="filtro-abertas-despesa">Situação</label>
+            <select id="filtro-abertas-despesa">
+              <option value="">Todas</option>
+              <option value="abertas">Somente abertas</option>
+            </select>
+          </div>
+          <p class="nota">Despesa não é saída de caixa: criar/editar não movimenta o caixa — só o pagamento gera o movimento SAIDA (DESPESA_PAGA) vinculado. Clique em uma linha para ver os movimentos e pagar, cancelar ou estornar.</p>
+          <div class="acoes">
+            <button id="botao-nova-despesa" type="button">Nova despesa</button>
+          </div>
+          <form id="form-despesa-criar" hidden>
+            <h3>Nova despesa</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fd-categoria">Categoria</label><select id="fd-categoria"></select></div>
+              <div class="campo-formulario"><label for="fd-descricao">Descrição</label><input id="fd-descricao" type="text" required></div>
+              <div class="campo-formulario"><label for="fd-fornecedor">Fornecedor (opcional)</label><select id="fd-fornecedor"><option value="">—</option></select></div>
+              <div class="campo-formulario"><label for="fd-emissao">Emissão</label><input id="fd-emissao" type="date" required></div>
+              <div class="campo-formulario"><label for="fd-vencimento">Vencimento</label><input id="fd-vencimento" type="date" required></div>
+              <div class="campo-formulario"><label for="fd-valor">Valor original (R$)</label><input id="fd-valor" type="number" min="0" step="0.01" required></div>
+              <div class="campo-formulario"><label for="fd-desconto">Desconto (R$)</label><input id="fd-desconto" type="number" min="0" step="0.01" value="0"></div>
+              <div class="campo-formulario"><label for="fd-juros">Juros (R$)</label><input id="fd-juros" type="number" min="0" step="0.01" value="0"></div>
+              <div class="campo-formulario"><label for="fd-multa">Multa (R$)</label><input id="fd-multa" type="number" min="0" step="0.01" value="0"></div>
+              <div class="campo-formulario"><label for="fd-forma">Forma de pagamento</label><select id="fd-forma"></select></div>
+              <div class="campo-formulario"><label for="fd-recorrencia">Recorrência</label><select id="fd-recorrencia"></select></div>
+              <div class="campo-formulario"><label for="fd-observacoes">Observações</label><input id="fd-observacoes" type="text"></div>
+            </div>
+            <div class="acoes">
+              <button type="submit">Criar despesa</button>
+              <button id="botao-cancelar-nova-despesa" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-despesa-pagar" hidden>
+            <h3>Pagar despesa <span id="pagar-despesa-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fd-data-pagamento">Data do pagamento</label><input id="fd-data-pagamento" type="date" required></div>
+              <div class="campo-formulario"><label for="fd-forma-pagamento">Forma de pagamento</label><select id="fd-forma-pagamento"></select></div>
+              <div class="campo-formulario"><label for="fd-conta-financeira">Conta financeira</label><select id="fd-conta-financeira"></select></div>
+            </div>
+            <p class="nota">O pagamento e a saída de caixa nascem na mesma operação: a despesa vira Paga e o movimento DESPESA_PAGA fica vinculado a ela.</p>
+            <div class="acoes">
+              <button type="submit">Confirmar pagamento</button>
+              <button id="botao-cancelar-pagar-despesa" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-despesa-cancelar" hidden>
+            <h3>Cancelar despesa <span id="cancelar-despesa-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fd-motivo-cancelamento">Motivo</label><input id="fd-motivo-cancelamento" type="text" required></div>
+            </div>
+            <p class="nota">O cancelamento nunca apaga a despesa: ela vira Cancelada com o motivo registrado. Despesa Paga não cancela — estorne o pagamento antes. Exige aprovação (Proprietário).</p>
+            <div class="acoes">
+              <button type="submit">Confirmar cancelamento</button>
+              <button id="botao-cancelar-cancelamento" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-despesa-estorno" hidden>
+            <h3>Estornar pagamento da despesa <span id="estorno-despesa-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fd-data-estorno">Data do estorno</label><input id="fd-data-estorno" type="date" required></div>
+              <div class="campo-formulario"><label for="fd-motivo-estorno">Motivo</label><input id="fd-motivo-estorno" type="text" required></div>
+            </div>
+            <p class="nota">O estorno nunca apaga o movimento: o DESPESA_PAGA original é marcado Estornada, nasce o compensatório ESTORNO_DESPESA (entrada) e a despesa volta a ficar aberta. Exige aprovação (Proprietário).</p>
+            <div class="acoes">
+              <button type="submit">Confirmar estorno</button>
+              <button id="botao-cancelar-estorno-despesa" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-caixa" aria-labelledby="titulo-caixa" hidden>
+          <h2 id="titulo-caixa">Movimentações de caixa (F13)</h2>
+          <p class="nota" id="resumo-caixa"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-tipo-caixa">Tipo</label>
+            <select id="filtro-tipo-caixa">
+              <option value="">Todos</option>
+              <option value="Entrada">Entrada</option>
+              <option value="Saída">Saída</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-origem-caixa">Origem</label>
+            <select id="filtro-origem-caixa"><option value="">Todas</option></select>
+            <label class="rotulo-inline" for="filtro-status-caixa">Status</label>
+            <select id="filtro-status-caixa">
+              <option value="">Todos</option>
+              <option value="Confirmada">Confirmada</option>
+              <option value="Estornada">Estornada</option>
+            </select>
+            <label class="rotulo-inline" for="filtro-conta-caixa">Conta financeira</label>
+            <select id="filtro-conta-caixa"><option value="">Todas</option></select>
+          </div>
+          <p class="nota">Somente leitura: todo movimento nasce na operação de origem (pagamento, recebimento, venda à vista, despesa paga, estornos) e é rastreável a ela — nada se cria, edita ou exclui nesta tela.</p>
+          <form id="form-fluxo-caixa">
+            <h3>Fluxo de caixa do período (CB-21)</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fc-data-inicio">De</label><input id="fc-data-inicio" type="date" required></div>
+              <div class="campo-formulario"><label for="fc-data-fim">Até</label><input id="fc-data-fim" type="date" required></div>
+            </div>
+            <p class="nota" id="fluxo-resultado" aria-live="polite"></p>
+            <div class="acoes">
+              <button type="submit">Calcular fluxo</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-documentos" aria-labelledby="titulo-documentos" hidden>
+          <h2 id="titulo-documentos">Documentos (F14)</h2>
+          <p class="nota" id="resumo-documentos"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-status-documento">Status</label>
+            <select id="filtro-status-documento"><option value="">Todos</option></select>
+            <label class="rotulo-inline" for="filtro-categoria-documento">Categoria</label>
+            <select id="filtro-categoria-documento"><option value="">Todas</option></select>
+            <label class="rotulo-inline" for="filtro-tipo-documento">Tipo</label>
+            <select id="filtro-tipo-documento"><option value="">Todos</option></select>
+            <label class="rotulo-inline" for="filtro-modulo-documento">Módulo relacionado</label>
+            <select id="filtro-modulo-documento"><option value="">Todos</option></select>
+          </div>
+          <p class="nota">O esquema de documentos não tem data de validade: não há vencimentos nem alertas — só a data do documento. Os documentos fictícios nasceram sem caminho no Drive (sem arquivo real); nenhum link é inventado. Clique em uma linha para ver o vínculo e o responsável. Excluir é lógico: o documento vira Inativo, sem apagar o histórico.</p>
+          <p class="nota" id="documentos-quarentena"></p>
+          <div class="acoes">
+            <button id="botao-novo-documento" type="button">Novo documento</button>
+            <button id="botao-liberar-doc29" type="button" class="botao-secundario">Liberar DOC-000029 da quarentena</button>
+          </div>
+          <form id="form-documento-criar" hidden>
+            <h3>Novo documento</h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fdoc-titulo">Título</label><input id="fdoc-titulo" type="text" required></div>
+              <div class="campo-formulario"><label for="fdoc-categoria">Categoria</label><select id="fdoc-categoria"></select></div>
+              <div class="campo-formulario"><label for="fdoc-tipo">Tipo de arquivo</label><select id="fdoc-tipo"></select></div>
+              <div class="campo-formulario"><label for="fdoc-modulo">Módulo relacionado</label><select id="fdoc-modulo"></select></div>
+              <div class="campo-formulario"><label for="fdoc-registro">Registro relacionado (ID)</label><input id="fdoc-registro" type="text" required></div>
+              <div class="campo-formulario"><label for="fdoc-data">Data do documento</label><input id="fdoc-data" type="date" required></div>
+              <div class="campo-formulario"><label for="fdoc-descricao">Descrição</label><input id="fdoc-descricao" type="text" required></div>
+              <div class="campo-formulario"><label for="fdoc-arquivo">Nome do arquivo</label><input id="fdoc-arquivo" type="text" required></div>
+              <div class="campo-formulario"><label for="fdoc-drive">Caminho no Drive (opcional)</label><input id="fdoc-drive" type="text"></div>
+              <div class="campo-formulario"><label for="fdoc-status">Status</label><select id="fdoc-status"></select></div>
+              <div class="campo-formulario"><label for="fdoc-observacoes">Observações</label><input id="fdoc-observacoes" type="text" required></div>
+            </div>
+            <div class="acoes">
+              <button type="submit">Criar documento</button>
+              <button id="botao-cancelar-novo-documento" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+          <form id="form-documento-inativar" hidden>
+            <h3>Inativar documento <span id="inativar-documento-numero"></span></h3>
+            <div class="grade-formulario">
+              <div class="campo-formulario"><label for="fdoc-motivo-inativacao">Motivo</label><input id="fdoc-motivo-inativacao" type="text" required></div>
+            </div>
+            <p class="nota">A inativação nunca apaga o documento: ele vira Inativo com o motivo registrado nas observações e na auditoria. Exige a ação de excluir da matriz (Proprietário).</p>
+            <div class="acoes">
+              <button type="submit">Confirmar inativação</button>
+              <button id="botao-cancelar-inativacao" type="button" class="botao-secundario">Voltar</button>
+            </div>
+          </form>
+        </section>
+        <section class="cartao" id="painel-auditoria" aria-labelledby="titulo-auditoria" hidden>
+          <h2 id="titulo-auditoria">Auditoria (F15)</h2>
+          <p class="nota" id="resumo-auditoria"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-resultado-auditoria">Resultado</label>
+            <select id="filtro-resultado-auditoria"><option value="">Todos</option></select>
+            <label class="rotulo-inline" for="filtro-modulo-auditoria">Módulo</label>
+            <select id="filtro-modulo-auditoria"><option value="">Todos</option></select>
+            <label class="rotulo-inline" for="filtro-origem-auditoria">Origem</label>
+            <select id="filtro-origem-auditoria">
+              <option value="">Todas</option>
+              <option value="AUD">AUD (arquivo 20 / legado)</option>
+              <option value="AUDS">AUDS (sistema)</option>
+              <option value="HIST">HIST (históricos TAR)</option>
+              <option value="OUTROS">Outros</option>
+            </select>
+          </div>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-entidade-auditoria">Entidade</label>
+            <input id="filtro-entidade-auditoria" type="text">
+            <label class="rotulo-inline" for="filtro-registro-auditoria">Registro (ID)</label>
+            <input id="filtro-registro-auditoria" type="text">
+            <label class="rotulo-inline" for="filtro-usuario-auditoria">Usuário (ID)</label>
+            <input id="filtro-usuario-auditoria" type="text">
+            <label class="rotulo-inline" for="filtro-operacao-auditoria">Operação</label>
+            <input id="filtro-operacao-auditoria" type="text">
+          </div>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-data-de-auditoria">De</label>
+            <input id="filtro-data-de-auditoria" type="date">
+            <label class="rotulo-inline" for="filtro-data-ate-auditoria">Até</label>
+            <input id="filtro-data-ate-auditoria" type="date">
+            <button id="botao-filtrar-auditoria" type="button" class="botao-secundario">Filtrar</button>
+          </div>
+          <p class="nota">Somente leitura e append-only: nenhum evento é criado, editado ou apagado nesta tela — e consultar não gera novos eventos. Só o Proprietário visualiza a trilha (matriz TAR-05). Clique em uma linha para ver o evento íntegro (antes/depois/motivo), exatamente como gravado.</p>
+        </section>
+        <section class="cartao" id="painel-relatorios" aria-labelledby="titulo-relatorios" hidden>
+          <h2 id="titulo-relatorios">Relatórios e indicadores (F16)</h2>
+          <p class="nota" id="resumo-relatorios"></p>
+          <div class="barra-listagem">
+            <label class="rotulo-inline" for="filtro-data-inicio-relatorios">De</label>
+            <input id="filtro-data-inicio-relatorios" type="date">
+            <label class="rotulo-inline" for="filtro-data-fim-relatorios">Até</label>
+            <input id="filtro-data-fim-relatorios" type="date">
+            <label class="rotulo-inline" for="filtro-data-referencia-relatorios">Referência (contas)</label>
+            <input id="filtro-data-referencia-relatorios" type="date">
+            <button id="botao-filtrar-relatorios" type="button" class="botao-secundario">Recalcular</button>
+          </div>
+          <dl id="relatorios-blocos" class="detalhe-campos"></dl>
+          <div id="relatorios-margem" hidden>
+            <h3>Margem bruta por produto (CB-12 — só Proprietário)</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Produto</th><th>Itens</th><th>Receita</th><th>Custo (CMP)</th><th>Margem</th><th>Margem %</th></tr></thead>
+                <tbody id="relatorios-margem-corpo"></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="nota">Somente leitura: todos os blocos são recalculados no backend a cada consulta — nada é lido de células derivadas. Margem e custo só para o Proprietário (PEN-01); contas são posição na data de referência, com encargos dinâmicos (TAR04-P02); fluxo de caixa (CB-21) não é saldo de conta.</p>
+        </section>
+        <section class="cartao" id="painel-detalhe" aria-labelledby="titulo-detalhe" hidden>
+          <h2 id="titulo-detalhe">Detalhe do registro</h2>
+          <dl id="detalhe-campos" class="detalhe-campos"></dl>
+          <div id="detalhe-kardex" hidden>
+            <h3>Kardex (movimentações recentes)</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Data</th><th>Tipo</th><th>Documento</th><th>Entrada</th><th>Saída</th><th>Saldo</th></tr></thead>
+                <tbody id="kardex-corpo"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="detalhe-compra" hidden>
+            <h3>Itens da compra</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Produto</th><th>Pedida</th><th>Recebida</th><th>Pendente</th><th>Status</th></tr></thead>
+                <tbody id="compra-itens-corpo"></tbody>
+              </table>
+            </div>
+            <div id="detalhe-compra-contas" hidden>
+              <h3>Contas a pagar</h3>
+              <div class="tabela-rolavel">
+                <table class="tabela">
+                  <thead><tr><th>Documento</th><th>Vencimento</th><th>Original</th><th>Saldo</th><th>Status</th><th>Ação</th></tr></thead>
+                  <tbody id="compra-contas-corpo"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="acoes">
+              <button id="botao-receber-compra" type="button">Registrar recebimento</button>
+              <button id="botao-cancelar-compra" type="button" class="botao-secundario">Cancelar compra</button>
+            </div>
+          </div>
+          <div id="detalhe-venda" hidden>
+            <h3>Itens da venda</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Produto</th><th>Quantidade</th><th>Preço</th><th>Desconto</th><th>Total item</th><th>Expedido / estoque</th></tr></thead>
+                <tbody id="venda-itens-corpo"></tbody>
+              </table>
+            </div>
+            <div id="detalhe-venda-contas" hidden>
+              <h3>Contas a receber</h3>
+              <div class="tabela-rolavel">
+                <table class="tabela">
+                  <thead><tr><th>Documento</th><th>Vencimento</th><th>Original</th><th>Saldo</th><th>Status</th><th>Ação</th></tr></thead>
+                  <tbody id="venda-contas-corpo"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="acoes">
+              <button id="botao-expedir-venda" type="button">Registrar expedição</button>
+              <button id="botao-cancelar-venda" type="button" class="botao-secundario">Cancelar venda</button>
+            </div>
+          </div>
+          <div id="detalhe-pedido" hidden>
+            <h3>Itens do pedido</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Produto</th><th>Quantidade</th><th>Preço</th><th>Desconto</th><th>Total item</th></tr></thead>
+                <tbody id="pedido-itens-corpo"></tbody>
+              </table>
+            </div>
+            <div class="acoes">
+              <button id="botao-editar-pedido" type="button">Editar pedido</button>
+              <button id="botao-transicao-pedido" type="button" class="botao-secundario">Transição de status</button>
+              <button id="botao-converter-pedido" type="button">Converter em venda</button>
+            </div>
+          </div>
+          <div id="detalhe-entrega" hidden>
+            <h3>Itens da entrega (carga)</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Produto</th><th>Carga</th><th>Saído</th><th>Retornado</th><th>Líquido fora</th></tr></thead>
+                <tbody id="entrega-itens-corpo"></tbody>
+              </table>
+            </div>
+            <div class="acoes">
+              <button id="botao-agendar-entrega" type="button">Agendar</button>
+              <button id="botao-separar-entrega" type="button">Separar</button>
+              <button id="botao-saida-entrega" type="button">Registrar saída</button>
+              <button id="botao-confirmar-entrega" type="button">Confirmar entrega</button>
+              <button id="botao-nao-entrega" type="button" class="botao-secundario">Não entregue</button>
+              <button id="botao-retorno-entrega" type="button" class="botao-secundario">Retorno (CB-09)</button>
+              <button id="botao-cancelar-entrega" type="button" class="botao-secundario">Cancelar entrega</button>
+            </div>
+          </div>
+          <div id="detalhe-conta-pagar" hidden>
+            <h3>Pagamentos da conta</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Data</th><th>Valor</th><th>Forma</th><th>Status</th><th>Ação</th></tr></thead>
+                <tbody id="conta-pagar-pagamentos-corpo"></tbody>
+              </table>
+            </div>
+            <h3>Movimentos de caixa vinculados</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Data</th><th>Origem</th><th>Entrada</th><th>Saída</th><th>Status</th></tr></thead>
+                <tbody id="conta-pagar-caixa-corpo"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="detalhe-conta-receber" hidden>
+            <h3>Recebimentos da conta</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Data</th><th>Valor</th><th>Forma</th><th>Status</th><th>Ação</th></tr></thead>
+                <tbody id="conta-receber-recebimentos-corpo"></tbody>
+              </table>
+            </div>
+            <h3>Créditos do cliente (venda)</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Crédito</th><th>Valor</th><th>Saldo</th><th>Status</th><th>Motivo</th></tr></thead>
+                <tbody id="conta-receber-creditos-corpo"></tbody>
+              </table>
+            </div>
+            <h3>Movimentos de caixa vinculados</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Data</th><th>Origem</th><th>Entrada</th><th>Saída</th><th>Status</th></tr></thead>
+                <tbody id="conta-receber-caixa-corpo"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="detalhe-despesa" hidden>
+            <h3>Movimentos de caixa da despesa</h3>
+            <div class="tabela-rolavel">
+              <table class="tabela">
+                <thead><tr><th>Data</th><th>Origem</th><th>Entrada</th><th>Saída</th><th>Status</th></tr></thead>
+                <tbody id="despesa-caixa-corpo"></tbody>
+              </table>
+            </div>
+            <div class="acoes">
+              <button id="botao-pagar-despesa" type="button">Pagar despesa</button>
+              <button id="botao-estornar-despesa" type="button" class="botao-secundario">Estornar pagamento</button>
+              <button id="botao-cancelar-despesa" type="button" class="botao-secundario">Cancelar despesa</button>
+            </div>
+          </div>
+          <div id="detalhe-caixa" hidden>
+            <h3>Rastreabilidade do movimento</h3>
+            <p class="nota" id="caixa-rastreabilidade"></p>
+          </div>
+          <div id="detalhe-documento" hidden>
+            <h3>Vínculo do documento</h3>
+            <p class="nota" id="documento-vinculo"></p>
+            <div class="acoes">
+              <button id="botao-inativar-documento" type="button" class="botao-secundario">Inativar documento</button>
+            </div>
+          </div>
+          <div id="detalhe-auditoria" hidden>
+            <h3>Evento de auditoria</h3>
+            <p class="nota" id="auditoria-antes-depois"></p>
+          </div>
+          <div id="detalhe-credito-acoes" hidden>
+            <h3>Crédito do cliente</h3>
+            <div class="barra-listagem">
+              <label class="rotulo-inline" for="credito-valor">Valor da venda a crédito (R$)</label>
+              <input id="credito-valor" type="number" min="0" step="0.01" value="0">
+              <button id="botao-avaliar-credito" type="button">Avaliar crédito</button>
+            </div>
+            <div class="barra-listagem" id="linha-limite-credito">
+              <label class="rotulo-inline" for="credito-limite">Novo limite (R$)</label>
+              <input id="credito-limite" type="number" min="0" step="1" value="0">
+              <button id="botao-definir-limite" type="button">Definir limite</button>
+            </div>
+            <p class="nota" id="credito-resultado" aria-live="polite"></p>
+          </div>
+          <div class="acoes">
+            <button id="botao-editar-produto" type="button" hidden>Editar produto</button>
+            <button id="botao-status-produto" type="button" class="botao-secundario" hidden>Inativar</button>
+            <button id="botao-editar-cadastro" type="button" hidden>Editar</button>
+            <button id="botao-status-cadastro" type="button" class="botao-secundario" hidden>Inativar</button>
+            <button id="botao-restricao-cliente" type="button" class="botao-secundario" hidden>Restrição de crédito</button>
+            <button id="botao-fechar-detalhe" type="button" class="botao-secundario">Fechar detalhe</button>
+          </div>
+        </section>
+      </section>
+
+
+    </main>
+  </div>
+  <?!= include('Scripts'); ?>
+</body>
+</html>
