@@ -165,7 +165,7 @@ OBRAFLOW.Config = (function () {
     var validacao = validarConfiguracao({ exigirBanco: false });
     return {
       sistema: 'ObraFlow',
-      versao: '2.7.3',
+      versao: '2.7.13',
       ambiente: validacao.ambiente || 'dev',
       banco_configurado: validacao.banco_configurado,
       nome_banco: nomeBanco(),
@@ -175,7 +175,7 @@ OBRAFLOW.Config = (function () {
   }
 
   return {
-    VERSAO: '2.7.3',
+    VERSAO: '2.7.13',
     NOME_SISTEMA: 'ObraFlow',
     EMPRESA_DEMONSTRATIVA: 'Casa Forte Materiais de Construção',
     TIMEZONE: 'America/Sao_Paulo',
