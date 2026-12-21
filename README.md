@@ -4,7 +4,7 @@
 
 Um ERP completo, feito para quem não é de tecnologia: telas simples, linguagem do balcão e nenhuma terminologia técnica. Roda hoje sobre Google Apps Script + Google Sheets + Google Drive, com dados de demonstração da loja fictícia **Casa Forte Materiais de Construção** (São Miguel/RN).
 
-![Dashboard do ObraFlow](docs/imagens/dashboard.png)
+![Dashboard do ObraFlow](docs/images/dashboard.png)
 
 ## O que o sistema faz
 
@@ -36,17 +36,17 @@ Três peças, uma responsabilidade cada:
 | Regras | Google Apps Script (47 arquivos de serviço + API) | O servidor: valida, calcula, audita e responde num envelope único `{ok, dados}` / `{ok:false, erro}` |
 | Tela | HTML/CSS/JS servido pelo Apps Script (3 arquivos) | 17 módulos, pensados para quem "não sabe quase de tecnologia" |
 
-Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Números e estado do fechamento em [docs/RELATORIO_FINAL_V21.md](docs/RELATORIO_FINAL_V21.md); a rodada de testes integrais (17 módulos conferidos tela a tela contra a planilha) em [docs/TESTES_INTEGRAIS_FASE9.md](docs/TESTES_INTEGRAIS_FASE9.md).
+Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Instalação e implantação passo a passo em [docs/SETUP.md](docs/SETUP.md). Números e estado do fechamento em [docs/RELATORIO_FINAL_V21.md](docs/RELATORIO_FINAL_V21.md); a rodada de testes integrais (17 módulos conferidos tela a tela contra a planilha) em [docs/TESTES_INTEGRAIS_FASE9.md](docs/TESTES_INTEGRAIS_FASE9.md).
 
 ## Telas
 
 **PDV com catálogo e fotos**
 
-![PDV](docs/imagens/pdv.png)
+![PDV](docs/images/pdv.png)
 
 **Produtos**
 
-![Produtos](docs/imagens/produtos.png)
+![Produtos](docs/images/produtos.png)
 
 ## Como foi construído
 
