@@ -199,7 +199,7 @@ OBRAFLOW.ConsultaAuditoria = (function () {
         };
       }),
       faixa_datas: resumo.faixa_datas,
-      aviso: 'Auditoria é append-only e somente leitura nesta tela: nenhum evento é criado, editado ou apagado pela consulta, e consultar não gera novos eventos. Só o Proprietário visualiza (matriz TAR-05). Valores antes/depois são exibidos exatamente como gravados, inclusive o marcador de truncamento aplicado no registro.'
+      aviso: 'A auditoria é somente leitura nesta tela: nenhum evento é criado, editado ou apagado pela consulta, e consultar não gera novos eventos. Só o Proprietário visualiza. Os valores de antes e depois são exibidos exatamente como foram gravados.'
     };
   }
 
