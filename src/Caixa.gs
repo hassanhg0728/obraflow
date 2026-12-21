@@ -353,7 +353,7 @@ OBRAFLOW.Caixa = (function () {
       formas_pagamento: OBRAFLOW.Db.lerTabela('Formas_Pagamento').map(function (f) {
         return { forma_pagamento_id: f.forma_pagamento_id, forma_pagamento: f.forma_pagamento, status_forma_pagamento: f.status_forma_pagamento };
       }),
-      aviso: 'Despesa não é saída de caixa: só o pagamento gera o movimento (DESPESA_PAGA). Movimentos de caixa são somente leitura nesta tela — nascem nas operações de origem (F09/F10/F12/F13) e o estorno é compensatório, sem apagar histórico. Fluxo (CB-21) não é saldo de conta.'
+      aviso: 'Despesa não é saída de caixa: só o pagamento gera o movimento. Os movimentos de caixa são somente leitura nesta tela — nascem nas operações de origem, e desfazer um lançamento é compensatório, sem apagar o histórico. O fluxo do período não é saldo de conta.'
     };
   }
 
