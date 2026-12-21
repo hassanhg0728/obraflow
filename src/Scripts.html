@@ -143,13 +143,13 @@
 
     function tratarEnvelope(resposta) {
       if (resposta && resposta.ok) {
-        el.badge.textContent = 'Backend conectado';
+        el.badge.textContent = 'Conectado';
         el.badge.className = 'badge badge-sucesso';
         el.backend.textContent = 'Conectado';
       } else {
         el.badge.textContent = 'Backend respondeu com erro';
         el.badge.className = 'badge badge-erro';
-        el.backend.textContent = 'Erro na API';
+        el.backend.textContent = 'Erro de conexão';
         if (resposta && resposta.erro && resposta.erro.codigo === 'SESSAO_EXPIRADA' && estado.token) {
           encerrarSessaoLocal('Sessão expirada. Entre novamente.');
         }
@@ -238,7 +238,7 @@
       }
       estado.carregando = true;
       _iniciarCarregamento();
-      el.badge.textContent = 'Comunicando com o backend…';
+      el.badge.textContent = 'Conectando…';
       el.badge.className = 'badge badge-neutro';
       google.script.run
         .withSuccessHandler(function (resposta) {
@@ -260,15 +260,30 @@
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    var DICIONARIO_ROTULOS = { 'Mes': 'Mês', 'Media': 'Média', 'Inicio': 'Início', 'Credito': 'Crédito', 'Creditos': 'Créditos', 'Debito': 'Débito', 'Debitos': 'Débitos', 'Saida': 'Saída', 'Saidas': 'Saídas', 'Numero': 'Número', 'Descricao': 'Descrição', 'Observacao': 'Observação', 'Observacoes': 'Observações', 'Condicao': 'Condição', 'Endereco': 'Endereço', 'Referencia': 'Referência', 'Historico': 'Histórico', 'Proximo': 'Próximo', 'Ultimo': 'Último', 'Padrao': 'Padrão', 'Minimo': 'Mínimo', 'Maximo': 'Máximo', 'Liquido': 'Líquido', 'Unitario': 'Unitário', 'Prazo': 'Prazo', 'Aging': 'Atraso', 'Medio': 'Médio', 'Fisico': 'Físico', 'Fisicos': 'Físicos', 'Diario': 'Diário', 'Diarios': 'Diários' };
     function rotuloCampo(nome) {
-      return nome.replace(/_/g, ' ').replace(/\b\w/g, function (l) { return l.toUpperCase(); });
+      // Correcao 2.7.9: capitaliza só a 1ª letra de cada palavra (a versão
+      // antiga maiusculava a letra depois de acentos: "BalcãO", "NãO").
+      return String(nome || '').replace(/_/g, ' ').split(' ').map(function (palavra) {
+        if (!palavra) return palavra;
+        var cap = palavra.charAt(0).toUpperCase() + palavra.slice(1);
+        return DICIONARIO_ROTULOS[cap] || cap;
+      }).join(' ');
     }
 
     function formatarValor(campo, valor) {
       if (valor === null || valor === undefined || valor === '') return '—';
+      // Correcao 2.7.11: datas que chegam como objeto Date (o Apps Script as
+      // devolve assim) eram impressas cruas em inglês; e células só com hora
+      // (ano 1899) mostram só a hora.
+      if (valor instanceof Date && !isNaN(valor.getTime())) {
+        if (valor.getFullYear() < 2000) return valor.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        return valor.toLocaleDateString('pt-BR') + ' ' + valor.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      }
       if (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(valor)) {
         var data = new Date(valor);
         if (!isNaN(data.getTime())) {
+          if (data.getFullYear() < 2000) return data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
           return data.toLocaleDateString('pt-BR') + ' ' + data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         }
       }
@@ -283,6 +298,25 @@
       return String(valor);
     }
 
+    // Correcao 2.7.12: junta data + hora de um registro sem vazar o texto
+    // cru do objeto Date (a hora vem da planilha como Date de 1899).
+    function juntarDataHora(data, hora) {
+      function fmtData(v) {
+        if (v === null || v === undefined || v === '') return '';
+        if (v instanceof Date && !isNaN(v.getTime())) return v.getFullYear() < 2000 ? '' : v.toLocaleDateString('pt-BR');
+        var m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v);
+      }
+      function fmtHora(v) {
+        if (v === null || v === undefined || v === '') return '';
+        if (v instanceof Date && !isNaN(v.getTime())) return v.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        var m = String(v).match(/(\d{1,2}):(\d{2})/);
+        return m ? (m[1].length === 1 ? '0' + m[1] : m[1]) + ':' + m[2] : '';
+      }
+      var j = (fmtData(data) + ' ' + fmtHora(hora)).trim();
+      return j || '—';
+    }
+
     // ---------- navegação ----------
     function mostrarVista(nome) {
       ['inicio', 'dashboard', 'alertas', 'modulo'].forEach(function (vista) {
@@ -293,7 +327,11 @@
       if (window.ObraFlowUI && window.ObraFlowUI.aoTrocarVista) window.ObraFlowUI.aoTrocarVista(nome);
       var itens = el.menuLateral.querySelectorAll('.item-menu');
       itens.forEach(function (item) {
+        // Correcao 2.7.6: regra única de marcação — inclui o botão de Alertas
+        // (que não tem data-vista) e os itens visíveis do menu, que recebem o
+        // data-modulo do botão dinâmico gêmeo (vincularMenuEstatico).
         var ativo = (nome !== 'modulo' && item.getAttribute('data-vista') === nome) ||
+          (nome === 'alertas' && item.id === 'btn-menu-alertas') ||
           (nome === 'modulo' && estado.moduloAtual && item.getAttribute('data-modulo') === estado.moduloAtual.modulo_id);
         item.classList.toggle('item-menu-ativo', !!ativo);
       });
@@ -335,7 +373,8 @@
       // Limpa a listagem compartilhada ao trocar de módulo: sem isso a
       // tabela do módulo anterior ficava visível durante a carga (15–50 s).
       document.getElementById('tabela-cabecalho').innerHTML = '';
-      document.getElementById('tabela-corpo').innerHTML = '';
+      // Correcao 2.7.9: a tabela mostra "Carregando…" no lugar do vazio.
+      document.getElementById('tabela-corpo').innerHTML = '<tr><td colspan="12" style="text-align:center;padding:26px;color:var(--text-secondary);">Carregando…</td></tr>';
       document.getElementById('resumo-listagem').textContent = 'Carregando…';
       document.getElementById('indicador-pagina').textContent = '—';
       document.getElementById('painel-detalhe').hidden = true;
@@ -381,117 +420,120 @@
       }
       if (ehModuloProdutos()) {
         document.getElementById('modulo-descricao').textContent =
-          'Catálogo de produtos e categorias (F06) · saldo calculado das movimentações de estoque · clique em uma linha para ver o detalhe e editar.';
+          'Catálogo de produtos e categorias · o saldo é calculado das movimentações de estoque · clique em uma linha para ver o detalhe e editar.';
         mostrarVista('modulo');
         carregarCatalogoProdutos(function () { carregarListagem(); });
         return;
       }
       if (ehModuloFornecedores()) {
         document.getElementById('modulo-descricao').textContent =
-          'Fornecedores e categorias atendidas (F07) · clique em uma linha para ver produtos, compras e saldo a pagar.';
+          'Fornecedores e categorias atendidas · clique em uma linha para ver produtos, compras e saldo a pagar.';
         mostrarVista('modulo');
         carregarCatalogoFornecedores(function () { carregarListagem(); });
         return;
       }
       if (ehModuloClientes()) {
         document.getElementById('modulo-descricao').textContent =
-          'Clientes e crédito (F07) · exposição recalculada das contas a receber · clique em uma linha para ver o detalhe e avaliar crédito.';
+          'Clientes e crédito · o limite é conferido nas contas a receber · clique em uma linha para ver o detalhe e avaliar crédito.';
         mostrarVista('modulo');
         carregarCatalogoClientes(function () { carregarListagem(); });
         return;
       }
       if (ehModuloEstoque()) {
         document.getElementById('modulo-descricao').textContent =
-          'Estoque em quantidades (F08) · saldos só das movimentações (Kardex) · clique em uma linha para ver o Kardex do produto.';
+          'Estoque em quantidades · os saldos vêm das movimentações de entrada e saída · clique em uma linha para ver o histórico do produto.';
         mostrarVista('modulo');
         carregarCatalogoEstoque(function () { carregarListagem(); });
         return;
       }
       if (ehModuloCompras()) {
         document.getElementById('modulo-descricao').textContent =
-          'Compras e contas a pagar (F09) · compra ≠ recebimento ≠ pagamento · parcial fatura só o recebido · clique em uma linha para ver itens, contas e registrar recebimento/pagamento.';
+          'Compras e contas a pagar · comprar, receber e pagar são passos separados · compra parcial fatura só o que foi recebido · clique em uma linha para ver itens, contas e registrar recebimento e pagamento.';
         mostrarVista('modulo');
         carregarCatalogoCompras(function () { carregarListagem(); });
         return;
       }
       if (ehModuloVendas()) {
         document.getElementById('modulo-descricao').textContent =
-          'Vendas e contas a receber (F10) · venda ≠ recebimento ≠ saída de estoque · a entrada vira recebimento com caixa · clique em uma linha para ver itens, contas, expedir e registrar recebimento.';
+          'Vendas e contas a receber · vender, receber e entregar são passos separados · clique em uma linha para ver itens, contas, expedir e registrar recebimento.';
         mostrarVista('modulo');
         carregarCatalogoVendas(function () { carregarListagem(); });
         return;
       }
       if (ehModuloPedidos()) {
         document.getElementById('modulo-descricao').textContent =
-          'Pedidos e orçamentos (F11) · pedido ≠ venda: não gera contas nem baixa estoque · clique em uma linha para ver itens, transicionar e converter em venda.';
+          'Pedidos e orçamentos · pedido não é venda: não gera contas nem baixa estoque · clique em uma linha para ver itens, mudar o status e converter em venda.';
         mostrarVista('modulo');
         carregarCatalogoPedidos(function () { carregarListagem(); });
         return;
       }
       if (ehModuloEntregas()) {
         document.getElementById('modulo-descricao').textContent =
-          'Entregas (F11) · entrega ≠ saída de estoque: a saída nasce ao sair (CB-07/CB-08) e o retorno comprovado entra compensatório (CB-09) · clique em uma linha para agendar, separar, sair, confirmar e registrar retorno.';
+          'Entregas · a baixa do estoque acontece quando a entrega sai, e o retorno comprovado volta ao estoque · clique em uma linha para agendar, separar, sair, confirmar e registrar retorno.';
         mostrarVista('modulo');
         carregarCatalogoEntregas(function () { carregarListagem(); });
         return;
       }
       if (ehModuloContasPagar()) {
         document.getElementById('modulo-descricao').textContent =
-          'Contas a pagar — consolidação (F12) · saldo/status derivados (CB-15/16/17) e aging (CB-22) · baixas nascem em Compras (F09); aqui estorna-se com aprovação · clique em uma linha para ver pagamentos e caixa.';
+          'Contas a pagar da loja · as contas nascem nas Compras; aqui você acompanha saldos e prazos, paga e, com aprovação, desfaz um pagamento · clique em uma linha para ver pagamentos e caixa.';
         mostrarVista('modulo');
         carregarCatalogoContas(function () { carregarListagem(); });
         return;
       }
       if (ehModuloContasReceber()) {
         document.getElementById('modulo-descricao').textContent =
-          'Contas a receber — consolidação (F12) · saldo/status derivados (CB-15/16/17) e aging (CB-22) · baixas nascem em Vendas (F10); aqui estorna-se com aprovação e veem-se os créditos do cliente · clique em uma linha para ver recebimentos, caixa e créditos.';
+          'Contas a receber da loja · as contas nascem nas Vendas; aqui você acompanha saldos e prazos, recebe e vê os créditos do cliente · clique em uma linha para ver recebimentos, caixa e créditos.';
         mostrarVista('modulo');
         carregarCatalogoContas(function () { carregarListagem(); });
         return;
       }
       if (ehModuloDespesas()) {
         document.getElementById('modulo-descricao').textContent =
-          'Despesas operacionais (F13) · despesa ≠ saída de caixa: só o pagamento gera o movimento DESPESA_PAGA · clique em uma linha para ver os movimentos e pagar, cancelar ou estornar.';
+          'Despesas operacionais · a despesa só mexe no caixa quando é paga · clique em uma linha para ver os movimentos e pagar, cancelar ou desfazer um pagamento.';
         mostrarVista('modulo');
         carregarCatalogoCaixa(function () { carregarListagem(); });
         return;
       }
       if (ehModuloCaixa()) {
         document.getElementById('modulo-descricao').textContent =
-          'Movimentações de caixa (F13) · somente leitura e rastreáveis à origem · fluxo do período (CB-21) não é saldo de conta · clique em uma linha para ver a rastreabilidade.';
+          'Movimentações de caixa · somente leitura, e cada movimento mostra de onde veio · clique em uma linha para ver a origem.';
         mostrarVista('modulo');
         carregarCatalogoCaixa(function () { carregarListagem(); });
         return;
       }
       if (ehModuloDocumentos()) {
         document.getElementById('modulo-descricao').textContent =
-          'Documentos (F14) · dossiê documental da Casa Forte · o DOC-000029 (Alvará) sai da quarentena com a responsável USR-0002 · sem vencimentos: o esquema não tem data de validade · clique em uma linha para ver o vínculo e o responsável.';
+          'Documentos da Casa Forte · clique em uma linha para ver o vínculo e o responsável.';
         mostrarVista('modulo');
         carregarCatalogoDocumentos(function () { carregarListagem(); });
         return;
       }
       if (ehModuloAuditoria()) {
         document.getElementById('modulo-descricao').textContent =
-          'Auditoria (F15) · trilha append-only somente leitura, exclusiva do Proprietário · consultar não gera eventos · clique em uma linha para ver o evento íntegro (antes/depois/motivo).';
+          'Auditoria · registro somente leitura de tudo o que foi feito no sistema, exclusivo do Proprietário · clique em uma linha para ver o evento completo.';
         mostrarVista('modulo');
         carregarCatalogoAuditoria(function () { carregarListagem(); });
         return;
       }
       if (ehModuloRelatorios()) {
         document.getElementById('modulo-descricao').textContent =
-          'Relatórios e indicadores (F16) · somente leitura, tudo recalculado no backend · margem e custo só para o Proprietário · contas na data de referência com encargos dinâmicos.';
+          'Relatórios e indicadores · somente leitura, com os valores recalculados na data de referência, já com os encargos · margem e custo só para o Proprietário.';
         mostrarVista('modulo');
         carregarCatalogoRelatorios(function () { carregarListagem(); });
         return;
       }
       document.getElementById('modulo-descricao').textContent =
-        'Listagem da tabela ' + modulo.tabela + ' · clique em um cabeçalho para ordenar e em uma linha para ver o detalhe.';
+        'Listagem de ' + modulo.nome_modulo + ' · clique em um cabeçalho para ordenar e em uma linha para ver o detalhe.';
       mostrarVista('modulo');
       carregarListagem();
     }
 
     function carregarListagem() {
       if (!estado.moduloAtual) return;
+      // Correcao 2.7.7: respostas atrasadas de outro módulo são ignoradas
+      // (trocar de tela rápido pintava a tabela do módulo anterior).
+      var moduloDaConsulta = estado.moduloAtual.modulo_id;
       document.getElementById('resumo-listagem').textContent = 'Carregando…';
       if (ehModuloProdutos()) {
         chamarApi('api_produtosListar', {
@@ -505,6 +547,7 @@
           ordenar_por: estado.ordenarPor || 'produto',
           ordem: estado.ordem
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar os produtos.';
@@ -525,6 +568,7 @@
           ordenar_por: estado.ordenarPor || 'nome_fantasia_ficticio',
           ordem: estado.ordem
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar os fornecedores.';
@@ -546,6 +590,7 @@
           ordenar_por: estado.ordenarPor || 'nome_ficticio',
           ordem: estado.ordem
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar os clientes.';
@@ -566,6 +611,7 @@
           ordenar_por: estado.ordenarPor || 'saldo',
           ordem: estado.ordenarPor ? estado.ordem : 'asc'
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar os saldos.';
@@ -586,6 +632,7 @@
           ordenar_por: estado.ordenarPor || 'data_pedido',
           ordem: estado.ordenarPor ? estado.ordem : 'desc'
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar as compras.';
@@ -606,6 +653,7 @@
           ordenar_por: estado.ordenarPor || 'data_venda',
           ordem: estado.ordenarPor ? estado.ordem : 'desc'
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar as vendas.';
@@ -626,6 +674,7 @@
           ordenar_por: estado.ordenarPor || 'data_pedido',
           ordem: estado.ordenarPor ? estado.ordem : 'desc'
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar os pedidos.';
@@ -645,6 +694,7 @@
           ordenar_por: estado.ordenarPor || 'data_agendamento',
           ordem: estado.ordenarPor ? estado.ordem : 'desc'
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar as entregas.';
@@ -666,6 +716,7 @@
           somente_vencidas: situacaoPagar === 'vencidas' ? true : undefined,
           somente_abertas: situacaoPagar === 'abertas' ? true : undefined
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar as contas a pagar.';
@@ -687,6 +738,7 @@
           somente_vencidas: situacaoReceber === 'vencidas' ? true : undefined,
           somente_abertas: situacaoReceber === 'abertas' ? true : undefined
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar as contas a receber.';
@@ -707,6 +759,7 @@
           categoria_despesa: document.getElementById('filtro-categoria-despesa').value || undefined,
           somente_abertas: situacaoDespesa === 'abertas' ? true : undefined
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar as despesas.';
@@ -727,6 +780,7 @@
           tipo_arquivo: document.getElementById('filtro-tipo-documento').value || undefined,
           modulo_relacionado: document.getElementById('filtro-modulo-documento').value || undefined
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar os documentos.';
@@ -757,6 +811,7 @@
           data_de: document.getElementById('filtro-data-de-auditoria').value || undefined,
           data_ate: document.getElementById('filtro-data-ate-auditoria').value || undefined
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar a auditoria.';
@@ -777,6 +832,7 @@
           status_movimentacao: document.getElementById('filtro-status-caixa').value || undefined,
           conta_financeira: document.getElementById('filtro-conta-caixa').value || undefined
         }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
           if (!resposta || !resposta.ok) {
             document.getElementById('resumo-listagem').textContent =
               resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar os movimentos de caixa.';
@@ -795,6 +851,7 @@
         ordenar_por: estado.ordenarPor || undefined,
         ordem: estado.ordem
       }, function (resposta) {
+          if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloDaConsulta) return;
         if (!resposta || !resposta.ok) {
           document.getElementById('resumo-listagem').textContent =
             resposta && resposta.erro ? resposta.erro.mensagem : 'Não foi possível carregar a listagem.';
@@ -1388,18 +1445,21 @@
     }
 
     function carregarCatalogoFornecedores(aoConcluir) {
+      var moduloGuard = estado.moduloAtual && estado.moduloAtual.modulo_id;
       document.getElementById('titulo-cadastros').textContent = 'Fornecedores';
       document.getElementById('filtros-fornecedores').hidden = false;
       document.getElementById('filtros-clientes').hidden = true;
       document.getElementById('botao-novo-fornecedor').hidden = false;
       document.getElementById('botao-novo-cliente').hidden = true;
       chamarApi('api_fornecedoresCatalogo', { token: estado.token }, function (resposta) {
+        // Correcao 2.7.9: ignora resposta atrasada de outro módulo.
+        if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloGuard) return;
         if (!resposta || !resposta.ok) return;
         var catalogo = resposta.dados;
         estado.catalogoFornecedores = catalogo;
         var total = catalogo.categorias.reduce(function (acc, c) { return acc + c.fornecedores_ativos; }, 0);
         document.getElementById('resumo-cadastros').textContent =
-          'Categorias atendidas normalizadas na junção Fornecedor_Categorias · ' + total + ' vínculo(s) ativo(s) fornecedor × categoria.';
+          'Fornecedores por categoria: ' + total + ' vínculo(s) ativo(s) fornecedor × categoria.';
         preencherSelect('filtro-categoria-fornecedor',
           [{ valor: '', rotulo: 'Todas' }].concat(catalogo.categorias.map(function (c) {
             return { valor: c.categoria_id, rotulo: c.categoria + ' (' + c.total_fornecedores + ')' };
@@ -1573,17 +1633,20 @@
     }
 
     function carregarCatalogoClientes(aoConcluir) {
+      var moduloGuard = estado.moduloAtual && estado.moduloAtual.modulo_id;
       document.getElementById('titulo-cadastros').textContent = 'Clientes';
       document.getElementById('filtros-fornecedores').hidden = true;
       document.getElementById('filtros-clientes').hidden = false;
       document.getElementById('botao-novo-fornecedor').hidden = true;
       document.getElementById('botao-novo-cliente').hidden = false;
       chamarApi('api_clientesCatalogo', { token: estado.token }, function (resposta) {
+        // Correcao 2.7.9: ignora resposta atrasada de outro módulo.
+        if (!estado.moduloAtual || estado.moduloAtual.modulo_id !== moduloGuard) return;
         if (!resposta || !resposta.ok) return;
         var catalogo = resposta.dados;
         estado.catalogoClientes = catalogo;
         document.getElementById('resumo-cadastros').textContent =
-          'Exposição de crédito recalculada das contas a receber · limite visível só ao Proprietário.';
+          'O limite de crédito é conferido nas contas a receber · limite visível só ao Proprietário.';
         preencherSelect('filtro-tipo-cliente',
           [{ valor: '', rotulo: 'Todos' }].concat(catalogo.tipos_cliente.map(function (t) { return { valor: t, rotulo: t }; })));
         preencherSelect('fcl-tipo', catalogo.tipos_cliente.map(function (t) { return { valor: t, rotulo: t }; }));
@@ -1710,7 +1773,7 @@
           chamarApi('api_clienteStatus', {
             token: estado.token, cliente_id: d.cliente_id,
             status: d.status === 'Restrição de crédito' ? 'Ativo' : 'Restrição de crédito',
-            dados: { motivo: 'Restrição alterada pela tela de clientes (F07).' },
+            dados: { motivo: 'Restrição alterada pela tela de clientes.' },
             chave_idempotencia: gerarChaveIdempotencia('WEB-CLI-RESTRICAO')
           }, function (resp) {
             if (resp && resp.ok) { carregarListagem(); carregarDetalheCliente(d.cliente_id); }
@@ -2040,7 +2103,7 @@
         corpo.innerHTML = '';
         d.movimentos.forEach(function (m) {
           var linha = document.createElement('tr');
-          [m.data_movimentacao + ' ' + m.hora_movimentacao, m.tipo_movimentacao, m.documento_origem,
+          [juntarDataHora(m.data_movimentacao, m.hora_movimentacao), m.tipo_movimentacao, m.documento_origem,
             m.quantidade_entrada ? m.quantidade_entrada.toLocaleString('pt-BR') : '—',
             m.quantidade_saida ? m.quantidade_saida.toLocaleString('pt-BR') : '—',
             m.saldo_resultante.toLocaleString('pt-BR')].forEach(function (texto) {
@@ -2420,7 +2483,7 @@
         if (resposta && resposta.ok) {
           var d = resposta.dados;
           alvo.textContent = 'Valorização (CMP): estoque final ' + formatarValor('valor_total', d.valor_total) +
-            ' · inicial ' + formatarValor('valor_inicial', d.valor_inicial) + ' (premissa TAR-01) · entradas ' +
+            ' · inicial ' + formatarValor('valor_inicial', d.valor_inicial) + ' · entradas ' +
             formatarValor('valor_entradas', d.valor_entradas) + ' · saídas ' + formatarValor('valor_saidas', d.valor_saidas) +
             ' · ' + d.produtos_negativos + ' produto(s) negativos (' + formatarValor('valor_negativos', d.valor_negativos) +
             ') · ' + d.resets_cmp + ' reset(s) de CMP. ' + d.aviso;
@@ -2717,7 +2780,7 @@
         }
       }, function (resp) {
         if (!resp || !resp.ok) {
-          aoTerminar({ ok: false, mensagem: resp && resp.erro ? resp.erro.mensagem : 'O servidor não confirmou a venda.' });
+          aoTerminar({ ok: false, mensagem: resp && resp.erro ? resp.erro.mensagem : 'A venda não foi confirmada. Confira e tente de novo.' });
           return;
         }
         var venda = resp.dados.venda;
@@ -2901,7 +2964,7 @@
           ['Venda', d.venda.numero_venda + ' (' + d.venda.venda_id + ')'],
           ['Cliente', d.venda.cliente_id],
           ['Status', d.venda.status_venda + ' · expedição: ' + d.venda.situacao_expedicao],
-          ['Data', d.venda.data_venda + ' ' + (d.venda.hora_venda || '')],
+          ['Data', juntarDataHora(d.venda.data_venda, d.venda.hora_venda)],
           ['Canal / tipo', d.venda.canal_venda + ' / ' + d.venda.tipo_venda],
           ['Condição / forma', d.venda.condicao_pagamento + ' / ' + d.venda.forma_pagamento],
           ['Valores (recalculados)', 'produtos ' + formatarValor('valor_produtos', d.venda.valor_produtos) +
@@ -3402,7 +3465,7 @@
       var descontoItens = d.pedido.totais_itens ? d.pedido.totais_itens.desconto_itens : 0;
       document.getElementById('converter-pedido-nota').textContent =
         'O desconto dos itens (' + formatarValor('desconto_itens', descontoItens) + ') vira desconto comercial da venda; ' +
-        'desconto acima da alçada e crédito acima do limite exigem aprovação do Proprietário (F10). A conversão não movimenta estoque.';
+        'desconto acima da alçada e crédito acima do limite exigem aprovação do Proprietário. A conversão não movimenta estoque.';
       mostrarFormularioPedido('form-converter-pedido');
       document.getElementById('form-converter-pedido').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
@@ -3889,19 +3952,19 @@
               var a = r.contas_a_pagar.aging;
               document.getElementById('resumo-contas-pagar').textContent =
                 r.contas_a_pagar.contas_total + ' conta(s) · aberto ' + formatarValor('saldo', a.total_aberto) +
-                ' · vencido ' + formatarValor('saldo', a.total_vencido) + ' (' + a.percentual_inadimplencia + '% de inadimplência, CB-22)' +
+                ' · vencido ' + formatarValor('saldo', a.total_vencido) + ' (' + a.percentual_inadimplencia + '% de inadimplência)' +
                 ' · pagamentos estornados: ' + r.contas_a_pagar.pagamentos_estornados.quantidade + '.';
             }
             if (r.contas_a_receber) {
               var b = r.contas_a_receber.aging;
               document.getElementById('resumo-contas-receber').textContent =
                 r.contas_a_receber.contas_total + ' conta(s) · aberto ' + formatarValor('saldo', b.total_aberto) +
-                ' · vencido ' + formatarValor('saldo', b.total_vencido) + ' (' + b.percentual_inadimplencia + '% de inadimplência, CB-22)' +
+                ' · vencido ' + formatarValor('saldo', b.total_vencido) + ' (' + b.percentual_inadimplencia + '% de inadimplência)' +
                 ' · recebimentos estornados: ' + r.contas_a_receber.recebimentos_estornados.quantidade + '.';
               if (r.creditos_cliente) {
                 document.getElementById('creditos-resumo').textContent =
                   'Créditos de cliente em aberto: ' + r.creditos_cliente.abertos + ' · saldo ' +
-                  formatarValor('saldo', r.creditos_cliente.saldo_aberto) + ' (excesso de recebimento, TAR-06 PEN-05).';
+                  formatarValor('saldo', r.creditos_cliente.saldo_aberto) + ' (excesso de recebimento).';
               }
             }
           }
@@ -4181,7 +4244,7 @@
               document.getElementById('resumo-caixa').textContent =
                 r.caixa.movimentos_total + ' movimento(s) · fluxo do período completo: entradas ' +
                 formatarValor('valor_entrada', f.entradas) + ' · saídas ' + formatarValor('valor_saida', f.saidas) +
-                ' · líquido ' + formatarValor('valor_entrada', f.fluxo_liquido) + ' (fluxo CB-21, não é saldo).';
+                ' · líquido ' + formatarValor('valor_entrada', f.fluxo_liquido) + ' (fluxo do período, não é saldo).';
             }
           }
           if (aoConcluir) aoConcluir();
@@ -4219,7 +4282,7 @@
         document.getElementById('resumo-caixa').textContent =
           'Fluxo do conjunto filtrado (' + dados.fluxo.data_inicio + ' a ' + dados.fluxo.data_fim + '): entradas ' +
           formatarValor('valor_entrada', dados.fluxo.entradas) + ' · saídas ' + formatarValor('valor_saida', dados.fluxo.saidas) +
-          ' · líquido ' + formatarValor('valor_entrada', dados.fluxo.fluxo_liquido) + ' (CB-21 — fluxo, não saldo).';
+          ' · líquido ' + formatarValor('valor_entrada', dados.fluxo.fluxo_liquido) + ' (fluxo do período, não é saldo).';
       }
     }
 
@@ -4475,7 +4538,7 @@
             .map(function (s) { return { valor: s, rotulo: s }; }));
         var q = catalogo.quarentena_doc000029;
         document.getElementById('documentos-quarentena').textContent = q
-          ? 'Quarentena (F02): ' + q.registro_id + ' · motivo ' + q.motivo_codigo + ' · status ' + q.status_quarentena +
+          ? 'Registro em quarentena: ' + q.registro_id + ' · motivo ' + q.motivo_codigo + ' · status ' + q.status_quarentena +
             ' — a linha da quarentena é o rastro e nunca é apagada; a liberação cria o documento e marca RESOLVIDA.'
           : '';
         document.getElementById('botao-liberar-doc29').hidden = !catalogo.aprovar || (q && q.status_quarentena === 'RESOLVIDA');
@@ -4804,15 +4867,19 @@
         Object.keys(TITULOS_BLOCOS_DASHBOARD).forEach(function (chave) {
           var bloco = d.blocos[chave];
           if (!bloco) return;
+          // Correcao 2.7.6: cada bloco é um cartão da grade (antes empilhava).
+          var cartao = document.createElement('div');
+          cartao.className = 'dash-bloco';
           var titulo = document.createElement('h3');
           titulo.textContent = TITULOS_BLOCOS_DASHBOARD[chave];
-          caixa.appendChild(titulo);
+          cartao.appendChild(titulo);
           var dl = document.createElement('dl');
           dl.className = 'detalhe-campos';
           linhasDoBloco(bloco).forEach(function (par) {
             linhaBloco(par[0], par[1]).forEach(function (no) { dl.appendChild(no); });
           });
-          caixa.appendChild(dl);
+          cartao.appendChild(dl);
+          caixa.appendChild(cartao);
         });
         if (d.ocultos && d.ocultos.length) {
           var nota = document.createElement('p');
@@ -4830,27 +4897,34 @@
       extra.innerHTML = '';
       if (!d.series) return;
       if (d.series.vendas_por_categoria && d.series.vendas_por_categoria.length) {
+        // Correcao 2.7.6: séries do período também viram cartões da grade.
+        var cartaoS1 = document.createElement('div');
+        cartaoS1.className = 'dash-bloco';
         var titulo = document.createElement('h3');
         titulo.textContent = 'Vendas por categoria (período)';
-        extra.appendChild(titulo);
+        cartaoS1.appendChild(titulo);
         var dl = document.createElement('dl');
         dl.className = 'detalhe-campos';
         d.series.vendas_por_categoria.slice(0, 8).forEach(function (c) {
           linhaBloco(c.categoria, dinheiro(c.valor_total) + ' · ' + _numBr(c.quantidade_itens) + ' item(ns)').forEach(function (no) { dl.appendChild(no); });
         });
-        extra.appendChild(dl);
+        cartaoS1.appendChild(dl);
+        extra.appendChild(cartaoS1);
       }
       if (d.series.movimentacoes_recentes && d.series.movimentacoes_recentes.length) {
+        var cartaoS2 = document.createElement('div');
+        cartaoS2.className = 'dash-bloco';
         var titulo2 = document.createElement('h3');
         titulo2.textContent = 'Movimentações de estoque recentes (período)';
-        extra.appendChild(titulo2);
+        cartaoS2.appendChild(titulo2);
         var dl2 = document.createElement('dl');
         dl2.className = 'detalhe-campos';
         d.series.movimentacoes_recentes.forEach(function (m) {
           var qtd = m.quantidade_entrada ? '+' + _numBr(m.quantidade_entrada) : '-' + _numBr(m.quantidade_saida);
           linhaBloco(_dataBr(m.data) + ' · ' + m.produto, m.tipo + ' · ' + qtd).forEach(function (no) { dl2.appendChild(no); });
         });
-        extra.appendChild(dl2);
+        cartaoS2.appendChild(dl2);
+        extra.appendChild(cartaoS2);
       }
     }
 
@@ -4901,13 +4975,13 @@
           ['Compras', r.compras.quantidade + ' compra(s) · total ' + dinheiro(r.compras.valor_total) + ' · pago a fornecedores ' + dinheiro(r.compras.validacao_f09.total_pago)],
           ['Contas a receber', 'saldo base ' + dinheiro(r.contas.receber.saldo_base_aberto) + ' · com encargos dinâmicos ' + dinheiro(r.contas.receber.saldo_aberto) + ' · vencido ' + dinheiro(r.contas.receber.aging.total_vencido) + ' (' + r.contas.receber.aging.percentual_inadimplencia + '% de inadimplência)'],
           ['Contas a pagar', 'saldo base ' + dinheiro(r.contas.pagar.saldo_base_aberto) + ' · com encargos dinâmicos ' + dinheiro(r.contas.pagar.saldo_aberto) + ' · vencido ' + dinheiro(r.contas.pagar.aging.total_vencido)],
-          ['Caixa (CB-21)', 'entradas ' + dinheiro(r.caixa.entradas) + ' · saídas ' + dinheiro(r.caixa.saidas) + ' · fluxo líquido ' + dinheiro(r.caixa.fluxo_liquido) + ' (fluxo do período, não é saldo)'],
+          ['Caixa', 'entradas ' + dinheiro(r.caixa.entradas) + ' · saídas ' + dinheiro(r.caixa.saidas) + ' · fluxo líquido ' + dinheiro(r.caixa.fluxo_liquido) + ' (fluxo do período, não é saldo)'],
           ['Despesas', r.despesas.quantidade + ' despesa(s) · total ' + dinheiro(r.despesas.valor_total) + ' · pagas ' + dinheiro(r.despesas.valor_pagas)],
-          ['Estoque (CB-11)', r.estoque ? 'valorização ' + dinheiro(r.estoque.valor_total) + ' · ' + r.estoque.produtos_negativos + ' produto(s) negativos (' + dinheiro(r.estoque.valor_negativos) + ')' : 'valorização restrita ao Proprietário (custo, PEN-01)'],
-          ['Indicadores (CB-25)', 'resultado operacional aproximado ' + dinheiro(r.indicadores.resultado_operacional_aproximado) + ' · saldo líquido de contas ' + dinheiro(r.indicadores.saldo_liquido_contas)]
+          ['Estoque', r.estoque ? 'valorização ' + dinheiro(r.estoque.valor_total) + ' · ' + r.estoque.produtos_negativos + ' produto(s) negativos (' + dinheiro(r.estoque.valor_negativos) + ')' : 'valorização restrita ao Proprietário (usa os custos)'],
+          ['Indicadores', 'resultado operacional aproximado ' + dinheiro(r.indicadores.resultado_operacional_aproximado) + ' · saldo líquido de contas ' + dinheiro(r.indicadores.saldo_liquido_contas)]
         ];
         if (r.margem_visivel && r.margem) {
-          linhas.splice(1, 0, ['Margem bruta (CB-12)', 'receita de produtos ' + dinheiro(r.margem.receita_produtos) + ' · custo (CMP) ' + dinheiro(r.margem.custo_mercadorias) + ' · margem ' + dinheiro(r.margem.margem_bruta) + ' (' + r.margem.margem_pct + '%)']);
+          linhas.splice(1, 0, ['Margem bruta', 'receita de produtos ' + dinheiro(r.margem.receita_produtos) + ' · custo das mercadorias ' + dinheiro(r.margem.custo_mercadorias) + ' · margem ' + dinheiro(r.margem.margem_bruta) + ' (' + r.margem.margem_pct + '%)']);
         }
         linhas.forEach(function (par) {
           linhaBloco(par[0], par[1]).forEach(function (no) { dl.appendChild(no); });
@@ -5315,7 +5389,7 @@
       } else {
         desenharLinhaArea('canvas-vendas-evolucao', [], [], 'tooltip-vendas');
       }
-      desenharBarrasCanvas('canvas-estoque-fluxo', [], [], 'Série detalhada pendente de endpoint (Muse).');
+      desenharBarrasCanvas('canvas-estoque-fluxo', [], [], 'Sem dados de movimentação de estoque.');
       desenharBarrasCanvas('canvas-estoque-abc', ['Classe A', 'Classe B', 'Classe C'], [68, 22, 10]);
     }
 
@@ -5442,13 +5516,16 @@
       }
 
       if (grid) {
+        // Correcao 2.7.9: pendentes primeiro; resolvidas por último.
         var lista = alertasEstado.filter(function (a) {
           return filtroAlertaAtual === 'todos' || a.categoria === filtroAlertaAtual;
+        }).slice().sort(function (x, y) {
+          return (x.estado === 'Resolvida' ? 1 : 0) - (y.estado === 'Resolvida' ? 1 : 0);
         });
         grid.innerHTML = lista.map(function (a) {
           var badgeCls = a.prioridade === 'critica' ? 'badge-erro' : (a.prioridade === 'alta' ? 'badge-aviso' : 'badge-azul');
           return '<article class="alert-card ' + esc(a.prioridade) + '">' +
-            '<div class="alert-card-head"><span class="badge ' + badgeCls + '">' + esc(a.prioridade.toUpperCase()) + '</span><span class="badge badge-neutro">' + esc(a.estado) + '</span></div>' +
+            '<div class="alert-card-head"><span class="badge ' + badgeCls + '">' + esc({ critica: 'CRÍTICA', alta: 'ALTA', media: 'MÉDIA', baixa: 'BAIXA', atencao: 'ATENÇÃO', informativa: 'INFORMATIVA' }[a.prioridade] || a.prioridade) + '</span><span class="badge badge-neutro">' + esc(a.estado) + '</span></div>' +
             '<strong>' + esc(a.titulo) + '</strong>' +
             '<p>' + esc(a.descricao) + '</p>' +
             '<div class="alert-card-foot"><span>' + esc(a.categoria) + ' · ' + esc(a.data) + '</span>' +
@@ -5690,7 +5767,10 @@
       var appLayout = document.getElementById('app-layout');
       if (bCol && appLayout) {
         bCol.addEventListener('click', function () {
-          appLayout.classList.toggle('sidebar-recolhida');
+          // Correcao 2.7.4: o rotulo do botao acompanha o estado do menu.
+          var recolhida = appLayout.classList.toggle('sidebar-recolhida');
+          bCol.title = recolhida ? 'Expandir menu' : 'Recolher menu';
+          bCol.setAttribute('aria-label', recolhida ? 'Expandir menu lateral' : 'Recolher menu lateral');
           setTimeout(redimensionarGraficosAtuais, 260);
         });
       }
@@ -5950,7 +6030,7 @@
       var pdvBusca = document.getElementById('pdv-busca-produto');
       if (pdvBusca) pdvBusca.addEventListener('input', renderizarPdvProdutos);
       var pdvRec = document.getElementById('pdv-recarregar-produtos');
-      if (pdvRec) pdvRec.addEventListener('click', function () { if (window.ObraFlowPdvCore && window.ObraFlowPdvCore.preparar) { window.ObraFlowPdvCore.preparar(); toast('Recarregando o catálogo real do servidor…'); } else renderizarPdvProdutos(); });
+      if (pdvRec) pdvRec.addEventListener('click', function () { if (window.ObraFlowPdvCore && window.ObraFlowPdvCore.preparar) { window.ObraFlowPdvCore.preparar(); toast('Recarregando o catálogo…'); } else renderizarPdvProdutos(); });
       var pdvLimp = document.getElementById('pdv-limpar-carrinho');
       if (pdvLimp) pdvLimp.addEventListener('click', function () { pdvCarrinho = []; pdvInvalidarChave(); renderizarPdvCarrinho(); });
       var pdvDesc = document.getElementById('pdv-desconto');
@@ -5989,7 +6069,7 @@
           chave_idempotencia: pdvObterChave()
         };
         pdvConf.disabled = true;
-        pdvConf.textContent = 'Gravando no servidor…';
+        pdvConf.textContent = 'Registrando a venda…';
         window.ObraFlowPdvCore.confirmar(payload, function (resultado) {
           pdvConf.disabled = !pdvPodeCriar;
           pdvConf.textContent = 'Confirmar venda';
@@ -6125,27 +6205,63 @@
         if (perfEl) obs.observe(perfEl, { childList: true, subtree: true });
       }
 
+            // Correcao 2.7.6: resolvedor único do botão dinâmico de cada item do
+      // menu visível (comparação sem acentos, como na correção da Fase 2).
+      function semAcentoMenu(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+      function resolverBotaoDinamico(alvo) {
+        var achou = null;
+        document.querySelectorAll('#menu-modulos .item-menu').forEach(function (m) {
+          var txt = semAcentoMenu(m.textContent.toLowerCase());
+          if (alvo === 'contas-receber' && txt.indexOf('receber') !== -1) achou = m;
+          else if (alvo === 'contas-pagar' && txt.indexOf('pagar') !== -1) achou = m;
+          else if (alvo === 'produtos' && txt.indexOf('prod') !== -1) achou = m;
+          else if (txt.indexOf(alvo) !== -1) achou = m;
+        });
+        return achou;
+      }
+      // Correcao 2.7.6: carimba em cada item visível o data-modulo do botão
+      // dinâmico gêmeo — é assim que a regra única de marcação do núcleo
+      // (mostrarVista) acende o item certo do menu visível.
+      function vincularMenuEstatico() {
+        document.querySelectorAll('[data-nav-mod]').forEach(function (btn) {
+          var gemeo = resolverBotaoDinamico(btn.getAttribute('data-nav-mod').toLowerCase());
+          if (gemeo) {
+            btn.setAttribute('data-modulo', gemeo.getAttribute('data-modulo'));
+            btn.classList.remove('item-menu-sem-modulo');
+          } else {
+            // Correcao 2.7.9: sem módulo gêmeo no perfil = item fora do menu
+            // (antes o menu mostrava tudo para todos e só negava no clique).
+            btn.classList.add('item-menu-sem-modulo');
+          }
+        });
+        // Some também o rótulo do grupo que ficou sem nenhum item visível.
+        document.querySelectorAll('.menu-cat-group').forEach(function (grupo) {
+          var itens = grupo.querySelectorAll('.item-menu');
+          if (!itens.length) return;
+          var visiveis = 0;
+          itens.forEach(function (i) { if (!i.classList.contains('item-menu-sem-modulo')) visiveis++; });
+          grupo.style.display = visiveis === 0 ? 'none' : '';
+        });
+      }
+      vincularMenuEstatico();
+      var menuModulosEl = document.getElementById('menu-modulos');
+      if (menuModulosEl && window.MutationObserver) {
+        new MutationObserver(vincularMenuEstatico).observe(menuModulosEl, { childList: true });
+      }
+
       // Wire hierarchical sidebar category links to dynamic real buttons or toast
       document.querySelectorAll('[data-nav-mod]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var alvo = btn.getAttribute('data-nav-mod').toLowerCase();
-          var achou = null;
-          // v2.1 (correção Fase 2): comparar sem acentos — os rótulos reais
-          // (Relatórios, Configurações, Usuários) têm acento e os slugs
-          // data-nav-mod não; sem normalizar, o clique caía no toast de
-          // negação mesmo para o Proprietário.
-          var semAcento = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
-          document.querySelectorAll('#menu-modulos .item-menu').forEach(function (m) {
-            var txt = semAcento(m.textContent.toLowerCase());
-            if (alvo === 'contas-receber' && txt.indexOf('receber') !== -1) achou = m;
-            else if (alvo === 'contas-pagar' && txt.indexOf('pagar') !== -1) achou = m;
-            else if (alvo === 'produtos' && txt.indexOf('prod') !== -1) achou = m;
-            else if (txt.indexOf(alvo) !== -1) achou = m;
-          });
+          var achou = resolverBotaoDinamico(alvo);
           if (achou && !achou.disabled) {
             achou.click();
           } else if (window.ObraFlowUI && window.ObraFlowUI.toast) {
-            window.ObraFlowUI.toast('Entre com seu usuário para acessar "' + btn.textContent.trim() + '".');
+            // Correcao 2.7.6: a mensagem distingue "não entrou" de "sem acesso".
+            var entrou = !!document.querySelector('#menu-modulos .item-menu');
+            window.ObraFlowUI.toast(entrou
+              ? 'Seu perfil não tem acesso a "' + btn.textContent.trim() + '".'
+              : 'Entre com seu usuário para acessar "' + btn.textContent.trim() + '".');
           }
         });
       });
@@ -6189,9 +6305,9 @@
         var tit = document.getElementById('of-modal-title');
         var body = document.getElementById('of-modal-body');
         if (!back || !tit || !body) return;
-        tit.textContent = 'Ajuda — ObraFlow ERP v2.1';
+        tit.textContent = 'Ajuda — ObraFlow';
         body.innerHTML =
-          '<p class="nota"><strong>Casa Forte Materiais de Construção</strong> — ambiente operacional sobre Google Apps Script + Google Sheets (<code>ObraFlow_DB</code>).</p>' +
+          '<p class="nota"><strong>Casa Forte Materiais de Construção</strong> — sistema de gestão da loja: vendas, estoque, contas e relatórios num só lugar.</p>' +
           '<ul style="color:var(--text-secondary);font-size:.86rem;line-height:1.7;padding-left:18px;">' +
           '<li>Use o botão no topo do menu lateral para recolher ou expandir a navegação.</li>' +
           '<li>O perfil <strong>Proprietário</strong> visualiza custos, margens, finanças e configurações.</li>' +
