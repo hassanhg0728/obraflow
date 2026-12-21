@@ -325,7 +325,7 @@ OBRAFLOW.Relatorios = (function () {
       saldo_a_receber: OBRAFLOW.Util.round2(valorTotal - recebido),
       receita_produtos: OBRAFLOW.Util.round2(receitaProdutos),
       por_mes: Object.keys(porMes).sort().map(function (m) { return porMes[m]; }),
-      fonte: 'Vendas + Itens_Venda + Contas_a_Receber + Recebimentos recalculados (CB-04/CB-06/CB-18)'
+      fonte: 'Vendas, itens, contas a receber e recebimentos, recalculados na data de referência.'
     };
   }
 
@@ -445,7 +445,7 @@ OBRAFLOW.Relatorios = (function () {
         total_pago: validacao.contagens.total_pago,
         saldo_aberto_gravado: validacao.contagens.saldo_aberto_gravado
       },
-      fonte: 'Compras recalculadas dos componentes; posição de contas/pagamentos da validação F09 (CB-01/02/13)'
+      fonte: 'Compras recalculadas; posição de contas e pagamentos conferida.'
     };
   }
 
@@ -542,7 +542,7 @@ OBRAFLOW.Relatorios = (function () {
       data_referencia: OBRAFLOW.Util.formatarDataIso(referencia),
       pagar: _blocoContasTipo('PAGAR', referencia),
       receber: _blocoContasTipo('RECEBER', referencia),
-      fonte: 'Contas recalculadas com encargos dinâmicos até a referência (CB-15/17, TAR04-P02) e aging CB-22; saldo_base é o saldo sem encargos'
+      fonte: 'Contas recalculadas com os encargos até a data de referência; o saldo base é o saldo sem os encargos.'
     };
   }
 
@@ -722,7 +722,7 @@ OBRAFLOW.Relatorios = (function () {
       margem_visivel: _ehProprietario(sessao),
       blocos: ['vendas', 'margem', 'compras', 'contas', 'caixa', 'despesas', 'estoque', 'indicadores'],
       faixas_aging: ['A_VENCER', 'VENCIDO_1_30', 'VENCIDO_31_60', 'VENCIDO_61_90', 'VENCIDO_ACIMA_90'],
-      aviso: 'Relatórios são somente leitura e recalculados no backend a cada consulta (nada é lido de células derivadas nem gravado). Margem e custo (CB-12) só para o Proprietário (PEN-01); contas são posição na data de referência com encargos dinâmicos (TAR04-P02); fluxo de caixa (CB-21) não é saldo de conta.'
+      aviso: 'Relatórios são somente leitura e recalculados a cada consulta. Margem e custo só para o Proprietário; as contas mostram a posição na data de referência, já com os encargos; o fluxo de caixa do período não é saldo de conta.'
     };
   }
 
