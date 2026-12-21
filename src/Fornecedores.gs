@@ -431,7 +431,7 @@ OBRAFLOW.Fornecedores = (function () {
       saldo_vencido: vencido,
       contas_abertas: contasAbertas,
       contas_vencidas: contasVencidas,
-      fonte: 'Contas_a_Pagar + Pagamentos (saldo = atualizado recalculado − pagamentos; encargos dinâmicos na F12)'
+      fonte: 'Contas a pagar e pagamentos (saldo recalculado menos os pagamentos, com os encargos até a data de referência).'
     };
   }
 
