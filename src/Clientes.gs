@@ -903,7 +903,7 @@ OBRAFLOW.Clientes = (function () {
       }
     });
     if (sobreLimite) {
-      avisos.push(sobreLimite + ' cliente(s) sobre o limite de crédito (excedente total R$ ' + excedenteTotal + '): sinalizados, sem ajuste retroativo (TAR-06).');
+      avisos.push(sobreLimite + ' cliente(s) sobre o limite de crédito (excedente total R$ ' + excedenteTotal + ': sinalizados, sem ajuste retroativo.');
     }
     return {
       modulo_id: MODULO_ID,
