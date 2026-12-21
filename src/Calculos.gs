@@ -1379,7 +1379,7 @@ OBRAFLOW.Calculos = (function () {
       valor_negativos: totalNegativos,
       negativos: negativos,
       origem_custo_inicial: 'PREMISSA_REFERENCIA_CATALOGO_TAR01',
-      aviso: 'Estoque inicial valorizado à referência do catálogo TAR-01 convertida (premissa de simulação sinalizada); entradas de compra ao custo regenerado TAR-04B.'
+      aviso: 'Estoque inicial valorizado pelo preço de referência do catálogo; entradas de compra pelo custo de cada compra.'
     };
   }
 
@@ -1517,7 +1517,7 @@ OBRAFLOW.Calculos = (function () {
       por_dia: serie,
       fluxo_acumulado_final: acumulado,
       saldo_inicial: null,
-      aviso: 'Fluxo do período (CB-21): o acumulado parte de zero na abertura do período e NÃO é saldo de conta; nenhum saldo inicial foi inventado.'
+      aviso: 'Fluxo do período: o acumulado parte de zero na abertura do período e NÃO é saldo de conta; nenhum saldo inicial foi inventado.'
     };
   }
 
@@ -1571,7 +1571,7 @@ OBRAFLOW.Calculos = (function () {
       margem_bruta: margem,
       margem_pct: receita > 0 ? OBRAFLOW.Util.roundCasas(margem / receita * 100, 2) : 0,
       base_custo: 'CMP vigente por produto (CB-10, F09; 6 casas, o CMP exibido pela F09)',
-      aviso: 'Margem sobre a receita líquida de produtos (CB-04, sem o frete da venda), ao CMP vigente — não ao CMP da data de cada venda histórica, que não foi gravado item a item.'
+      aviso: 'Margem sobre a receita de produtos (sem o frete da venda), ao custo médio atual — não ao custo da data de cada venda antiga, que não foi gravado item a item.'
     };
   }
 
@@ -1636,7 +1636,7 @@ OBRAFLOW.Calculos = (function () {
       saldo_pagar: saldoPagar,
       saldo_liquido_contas: OBRAFLOW.Util.round2(saldoReceber - saldoPagar),
       valor_estoque: valorEstoque,
-      aviso: 'Indicadores derivados de totais recalculados pelos CBs donos (CB-25); fluxo de caixa não é saldo de conta e o resultado operacional é aproximado (margem bruta − despesas), sem depreciação nem impostos modelados.'
+      aviso: 'Indicadores calculados dos totais de cada área; o fluxo de caixa não é saldo de conta e o resultado operacional é aproximado (margem bruta menos despesas), sem depreciação nem impostos.'
     };
   }
 
