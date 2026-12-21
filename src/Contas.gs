@@ -550,7 +550,7 @@ OBRAFLOW.Contas = (function () {
       status_conta: STATUS_CONTA.slice(),
       faixas_aging: ['A_VENCER', 'VENCIDO_1_30', 'VENCIDO_31_60', 'VENCIDO_61_90', 'VENCIDO_ACIMA_90'],
       mapeamento: _estadoMapeamento(),
-      aviso: 'Saldos e status são derivados em leitura (CB-15/16/17); encargos dinâmicos até a data de referência (TAR04-P02). Baixas seguem na F09/F10; a F12 consolida, estorna e envelhece (CB-22).'
+      aviso: 'Saldos e prazos são calculados na hora, com os encargos até a data de referência. As baixas são feitas em Compras e Vendas; aqui a conta é consultada, acompanhada e pode ser desfeita com aprovação.'
     };
   }
 
