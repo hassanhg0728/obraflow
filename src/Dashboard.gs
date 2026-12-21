@@ -124,7 +124,7 @@ OBRAFLOW.Dashboard = (function () {
       por_status: _contarPor(vendas, 'status_venda'),
       por_canal: _contarPor(ativas, 'canal_venda'),
       por_mes: Object.keys(porMes).sort().map(function (m) { return porMes[m]; }),
-      fonte: 'Vendas (valor_total recalculado; valor_recebido consolidado TAR-06)'
+      fonte: 'Vendas da loja, com os valores recalculados'
     };
   }
 
@@ -222,7 +222,7 @@ OBRAFLOW.Dashboard = (function () {
       entradas: entradas,
       saidas: saidas,
       fluxo_liquido: OBRAFLOW.Util.round2(entradas - saidas),
-      aviso: 'Fluxo líquido do período da base; não é saldo bancário (sem saldo inicial — TAR-03).'
+      aviso: 'Fluxo líquido do período; não é saldo bancário (sem saldo inicial).'
     };
   }
 
@@ -253,7 +253,7 @@ OBRAFLOW.Dashboard = (function () {
       saldo_total_unidades: OBRAFLOW.Util.roundQuantidade(saldoTotal),
       produtos_negativos: { quantidade: negativos.length, lista: negativos },
       por_tipo: _contarPor(movimentos, 'tipo_movimentacao'),
-      aviso: 'Quantidades apenas. Valorização/CMP aguardam o gate TAR-04B.'
+      aviso: 'Quantidades apenas. A valorização e o custo médio aparecem nos relatórios do Proprietário.'
     };
   }
 
