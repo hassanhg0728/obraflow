@@ -703,7 +703,7 @@ OBRAFLOW.Vendas = (function () {
       status_venda: STATUS_VENDA.slice(),
       status_conta: STATUS_CONTA.slice(),
       limite_desconto_alcada_pct: OBRAFLOW.Permissoes.limiteDescontoAlcada(),
-      aviso: 'Totais, recebido consolidado, saldos e status são recalculados pelo backend (CB-04/05/06/14/15/16/17/18/19). Venda confirmada não gera saída de estoque: a expedição é um evento separado (F08/F11).'
+      aviso: 'Totais, valores recebidos, saldos e status são recalculados pelo sistema. Venda confirmada não gera saída de estoque: a expedição é um passo separado.'
     };
   }
 
@@ -1156,7 +1156,7 @@ OBRAFLOW.Vendas = (function () {
             saldo_atual: avaliacao.saldo_atual,
             quantidade_estoque: avaliacao.quantidade_estoque,
             saldo_resultante: avaliacao.saldo_resultante,
-            aviso: 'Estoque insuficiente: a expedição exigirá alçada do Proprietário para saldo negativo (CB-08) ou reposição prévia.'
+            aviso: 'Estoque insuficiente: a expedição exigirá aprovação do Proprietário para saldo negativo ou reposição prévia.'
           });
         }
       } catch (e) {
@@ -1362,7 +1362,7 @@ OBRAFLOW.Vendas = (function () {
       }
     }
     var alertas = _alertasEstoque(sessao, itensValidados);
-    var observacoes = _texto(dados, 'observacoes', false, 500) || 'Venda registrada no ObraFlow (F10).';
+    var observacoes = _texto(dados, 'observacoes', false, 500) || 'Venda registrada no ObraFlow.';
     var transacao = OBRAFLOW.Transacao.executar('VENDA_CRIAR', chave, function (ctx) {
       var agora = new Date();
       var statusInicial = entrada >= calculo.valor_total && calculo.valor_total > 0 ? 'Paga' : (entrada > 0 ? 'Parcialmente paga' : 'Pendente');
