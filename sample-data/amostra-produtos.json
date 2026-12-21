@@ -1,0 +1,117 @@
+{
+  "descricao": "Amostra de 10 produtos da base de demonstração Casa Forte Materiais de Construção, nos mesmos campos da tabela Produtos do ObraFlow.",
+  "gerado_em": "2026-12-20",
+  "total_produtos_na_base": 200,
+  "produtos_amostra": [
+    {
+      "produto_id": "PROD-000001",
+      "sku": "01-0001",
+      "produto": "Tinta acrílica econômica branca",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas acrílicas",
+      "marca_referencia": "Suvinil",
+      "apresentacao": "Galão 3,6 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 45.4
+    },
+    {
+      "produto_id": "PROD-000002",
+      "sku": "01-0002",
+      "produto": "Tinta acrílica econômica branca",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas acrílicas",
+      "marca_referencia": "Suvinil",
+      "apresentacao": "Lata 18 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 69.53
+    },
+    {
+      "produto_id": "PROD-000003",
+      "sku": "01-0003",
+      "produto": "Tinta acrílica standard fosca",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas acrílicas",
+      "marca_referencia": "Coral",
+      "apresentacao": "Galão 3,6 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 35.18
+    },
+    {
+      "produto_id": "PROD-000004",
+      "sku": "01-0004",
+      "produto": "Tinta acrílica standard fosca",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas acrílicas",
+      "marca_referencia": "Coral",
+      "apresentacao": "Lata 18 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 57.62
+    },
+    {
+      "produto_id": "PROD-000005",
+      "sku": "01-0005",
+      "produto": "Tinta acrílica premium lavável",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas acrílicas",
+      "marca_referencia": "Suvinil",
+      "apresentacao": "Lata 18 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 32.48
+    },
+    {
+      "produto_id": "PROD-000006",
+      "sku": "01-0006",
+      "produto": "Tinta acrílica para exterior",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas acrílicas",
+      "marca_referencia": "Coral",
+      "apresentacao": "Lata 18 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 46.55
+    },
+    {
+      "produto_id": "PROD-000007",
+      "sku": "01-0007",
+      "produto": "Tinta acrílica acabamento acetinado",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas acrílicas",
+      "marca_referencia": "Suvinil",
+      "apresentacao": "Lata 18 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 70.69
+    },
+    {
+      "produto_id": "PROD-000008",
+      "sku": "01-0008",
+      "produto": "Tinta acrílica acabamento semibrilho",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas acrílicas",
+      "marca_referencia": "Coral",
+      "apresentacao": "Galão 3,6 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 36.31
+    },
+    {
+      "produto_id": "PROD-000009",
+      "sku": "01-0009",
+      "produto": "Tinta para piso cinza",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas especiais",
+      "marca_referencia": "Suvinil",
+      "apresentacao": "Lata 18 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 58.77
+    },
+    {
+      "produto_id": "PROD-000010",
+      "sku": "01-0010",
+      "produto": "Tinta para piso concreto",
+      "categoria": "Tintas e pintura",
+      "subcategoria": "Tintas especiais",
+      "marca_referencia": "Coral",
+      "apresentacao": "Galão 3,6 L",
+      "unidade_estoque": "un",
+      "preco_venda_simulado_R$": 33.95
+    }
+  ]
+}
