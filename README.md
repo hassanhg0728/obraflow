@@ -57,11 +57,21 @@ O projeto foi desenvolvido em **fases auditadas**, cada uma com plano, instalaç
 - Migração de plataforma (planejada, sem custo): PostgreSQL (Supabase) + API + aplicativo web (PWA), reaproveitando o modelo de dados e as regras — o desenho já está feito.
 - "Virada de base": congelar a planilha como histórico e abrir uma nova com saldos de abertura quando ela se aproximar do limite.
 
-## Estrutura deste repositório
+## Testes
 
-- `apps-script/` — o código completo em produção (51 arquivos).
-- `docs/` — arquitetura, relatório final e a rodada de testes integrais.
-- `docs/imagens/` — capturas das telas.
+```bash
+npm test
+```
+
+Suíte em Node (sem conta Google): sintaxe de todos os arquivos de `src/`, política de acesso do manifesto e testes das funções puras de cálculo e utilidades sobre um ambiente simulado do Apps Script. O GitHub Actions roda a suíte a cada push e pull request.
+
+## Estrutura deste repositório
+- `src/` — o código completo em produção (51 arquivos).
+- `test/` — a suíte de testes e o ambiente simulado (`mockRuntime.js`).
+- `docs/` — arquitetura, guia de instalação (`SETUP.md`), relatório final e a rodada de testes integrais.
+- `docs/images/` — capturas das telas.
+- `sample-data/` — amostra dos dados de demonstração (loja fictícia).
+
 
 ## Licença
 
