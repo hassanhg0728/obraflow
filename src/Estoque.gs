@@ -438,7 +438,7 @@ OBRAFLOW.Estoque = (function () {
       tipos_movimentacao: Object.keys(tipos).sort(),
       origens_movimentacao: Object.keys(origens).sort(),
       situacoes: SITUACOES.slice(),
-      aviso: 'Quantidades apenas. CMP, valorização e margem aguardam o gate TAR-04B.'
+      aviso: 'Quantidades apenas. Custo médio, valorização e margem aparecem nos relatórios do Proprietário.'
     };
   }
 
@@ -472,7 +472,7 @@ OBRAFLOW.Estoque = (function () {
       por_tipo_movimentacao: porTipo,
       alerta_negativos: { quantidade: negativos.length, lista: negativos },
       alerta_abaixo_minimo: { quantidade: abaixoMinimo.length, lista: abaixoMinimo },
-      aviso: 'Saldos recalculados das movimentações (CB-07). Negativos históricos da TAR-02 permanecem visíveis; nenhum ajuste artificial. CMP/valorização aguardam o gate TAR-04B.'
+      aviso: 'Saldos recalculados das movimentações. Estoques negativos antigos permanecem visíveis; nenhum ajuste artificial foi feito. Custo médio e valorização nos relatórios do Proprietário.'
     };
   }
 
