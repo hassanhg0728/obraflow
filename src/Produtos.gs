@@ -521,7 +521,7 @@ OBRAFLOW.Produtos = (function () {
       saldo_total_unidades: OBRAFLOW.Util.roundQuantidade(saldoTotal),
       por_categoria: Object.keys(porCategoria).sort().map(function (k) { return porCategoria[k]; }),
       por_situacao_estoque: porSituacao,
-      aviso: 'Quantidades apenas. Valorização/CMP/margem definitiva aguardam o gate TAR-04B.'
+      aviso: 'Quantidades apenas. Valorização, custo médio e margem aparecem nos relatórios do Proprietário.'
     };
   }
 
@@ -621,7 +621,7 @@ OBRAFLOW.Produtos = (function () {
       movimentacoes: movimentos.length,
       quantidade_entradas: OBRAFLOW.Util.roundQuantidade(entradas),
       quantidade_saidas: OBRAFLOW.Util.roundQuantidade(saidas),
-      aviso: 'Saldo calculado só das movimentações. Valorização aguarda o gate TAR-04B.'
+      aviso: 'Saldo calculado só das movimentações de estoque.'
     };
     detalhe.conversoes = {
       compra_para_estoque: '1 ' + produto.unidade_compra + ' = ' + produto.fator_conversao_compra_estoque + ' ' + produto.unidade_estoque,
