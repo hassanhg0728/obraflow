@@ -331,7 +331,7 @@ OBRAFLOW.Entregas = (function () {
       tipos_entrega: TIPOS.slice(),
       responsaveis_entrega: RESPONSAVEIS.slice(),
       status_entrega: STATUS.slice(),
-      aviso: 'Agendar não move estoque: a saída física nasce na saída da entrega pela F08 (ENTREGA_VENDA). Retorno só com evento documentado (CB-09).'
+      aviso: 'Agendar não move estoque: a baixa acontece na saída da entrega. Retorno só com o retorno comprovado registrado.'
     };
   }
 
