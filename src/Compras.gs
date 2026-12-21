@@ -601,7 +601,7 @@ OBRAFLOW.Compras = (function () {
       contas_origem: CONTAS_ORIGEM.slice(),
       status_compra: STATUS_COMPRA.slice(),
       status_conta: STATUS_CONTA.slice(),
-      aviso: 'Totais, saldos e status são recalculados pelo backend (CB-01/02/13/15/16/17). CMP/valorização (CB-10/11) só para o Proprietário, com a premissa do estoque inicial sinalizada.'
+      aviso: 'Totais, saldos e status são recalculados pelo sistema. Custo e valorização só para o Proprietário, com a premissa do estoque inicial sinalizada.'
     };
   }
 
@@ -653,7 +653,7 @@ OBRAFLOW.Compras = (function () {
       por_status: porStatus,
       pendentes_recebimento: { quantidade: pendentesRecebimento.length, lista: pendentesRecebimento },
       data_referencia: OBRAFLOW.Util.formatarDataIso(referencia),
-      aviso: 'Status derivados das quantidades; valores recalculados (CB-01/02/13). Parcial fatura só o recebido.'
+      aviso: 'Status calculados das quantidades; valores recalculados. Compra parcial fatura só o recebido.'
     };
     if (sessao.perfil_acesso === 'Proprietário') {
       saida.valor_total_compras = OBRAFLOW.Util.round2(valorTotal);
@@ -682,7 +682,7 @@ OBRAFLOW.Compras = (function () {
         saldo_vencido: OBRAFLOW.Util.round2(saldoVencido),
         contas_abertas: contasAbertas,
         contas_vencidas: contasVencidas,
-        fonte: 'Contas_a_Pagar + Pagamentos com encargos dinâmicos (CB-15/17) até a data de referência.'
+        fonte: 'Contas a pagar e pagamentos, com os encargos calculados até a data de referência.'
       };
     }
     return saida;
