@@ -410,7 +410,7 @@ OBRAFLOW.Pedidos = (function () {
       canais_origem: CANAIS.slice(),
       status_pedido: STATUS.slice(),
       transicoes: OBRAFLOW.Util.clonarProfundo(TRANSICOES),
-      aviso: 'Pedido é orçamento/negociação: não gera contas nem movimenta estoque. A conversão cria a venda pela F10; a entrega física é registrada em Entregas (F11) com saída pela F08.'
+      aviso: 'Pedido é orçamento/negociação: não gera contas nem movimenta estoque. A conversão cria a venda; a entrega física é registrada em Entregas.'
     };
   }
 
