@@ -129,7 +129,7 @@ OBRAFLOW.Config = (function () {
     try {
       idPlanilha = obterIdPlanilha(false);
     } catch (e2) {
-      erros.push({ codigo: e2.codigo || 'CONFIG_INVALIDA', mensagem: e.message, detalhes: e2.detalhes || {} });
+      erros.push({ codigo: e2.codigo || 'CONFIG_INVALIDA', mensagem: e2.message, detalhes: e2.detalhes || {} });
     }
 
     if (!idPlanilha) {
@@ -149,7 +149,7 @@ OBRAFLOW.Config = (function () {
       obterTimeoutLockMs();
       obterLimiteProcessandoMs();
     } catch (e3) {
-      erros.push({ codigo: e3.codigo || 'CONFIG_INVALIDA', mensagem: e.message, detalhes: e3.detalhes || {} });
+      erros.push({ codigo: e3.codigo || 'CONFIG_INVALIDA', mensagem: e3.message, detalhes: e3.detalhes || {} });
     }
 
     return {
