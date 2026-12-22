@@ -286,7 +286,7 @@ OBRAFLOW.Dashboard = (function () {
         quantidade_recebida: OBRAFLOW.Util.roundQuantidade(recebida),
         quantidade_pendente: OBRAFLOW.Util.roundQuantidade(pedida - recebida)
       },
-      fonte: 'Compras + Itens_Compra (valor_total recalculado)'
+      fonte: 'Compras da loja (valores recalculados)'
     };
     // PEN-03: Operacional recebe Compras por quantidade, sem valores.
     return OBRAFLOW.Permissoes.filtrarCampos(sessao.perfil_acesso, _nomeModulo('MOD-04'), bloco);
@@ -328,7 +328,7 @@ OBRAFLOW.Dashboard = (function () {
       quantidade_total: despesas.length,
       valor_total: OBRAFLOW.Util.round2(total),
       por_categoria: porCategoria,
-      fonte: 'Despesas (valor_total recalculado)'
+      fonte: 'Despesas da loja (valores recalculados)'
     };
   }
 
