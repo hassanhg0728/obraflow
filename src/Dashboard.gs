@@ -204,7 +204,7 @@ OBRAFLOW.Dashboard = (function () {
       saldos_negativos: negativos,
       por_status: porStatus,
       proximos_vencimentos: proximos.slice(0, 5),
-      fonte: tabelaContas + ' + ' + tabelaBaixas + ' (saldo = atualizado recalculado − baixas)'
+      fonte: tabelaContas === 'Contas_a_Receber' ? 'Contas a receber e recebimentos (saldo recalculado)' : 'Contas a pagar e pagamentos (saldo recalculado)'
     };
   }
 
