@@ -50,7 +50,7 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Instalação e implanta�
 
 ## Como foi construído
 
-O projeto foi desenvolvido em **fases auditadas**, cada uma com plano, instalação no ambiente real, provas ao vivo e relatório — primeiro até a v1.0.0 (18 fases) e depois no programa v2.1 (10 fases), que integrou uma interface nova e completou PDV, fotos, alertas, documentos/PDF e o dashboard por período. Versão atual: **2.7.13**.
+O projeto foi desenvolvido em **fases auditadas**, cada uma com plano, instalação no ambiente real, provas ao vivo e relatório — primeiro até a v1.0.0 (18 fases) e depois no programa v2.1 (10 fases), que integrou uma interface nova e completou PDV, fotos, alertas, documentos/PDF e o dashboard por período. Versão atual: **2.8.2**.
 
 ## Próximos passos
 
