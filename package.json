@@ -1,6 +1,6 @@
 {
   "name": "obraflow",
-  "version": "2.7.13",
+  "version": "2.8.2",
   "private": true,
   "description": "Sistema de Gestão Comercial para lojas de materiais de construção (Google Apps Script + Sheets)",
   "license": "MIT",
