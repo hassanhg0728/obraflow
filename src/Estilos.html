@@ -2417,4 +2417,34 @@
     .hero-company-badge-v21 { width: 100%; }
   }
 
+
+/* Correcao 2.8.0: graficos e cartoes dos blocos do Dashboard */
+.grafico-grupo{margin-top:12px}
+.grafico-titulo{font-size:.74rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);margin:0 0 6px}
+.grafico-rosca{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.rosca-area{position:relative;width:128px;height:128px;flex:0 0 auto}
+.rosca-svg{width:128px;height:128px;display:block}
+.rosca-centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 14px}
+.rosca-centro strong{font-size:.9rem;line-height:1.15;overflow-wrap:anywhere}
+.rosca-centro span{font-size:.66rem;color:var(--text-muted);margin-top:2px}
+.grafico-legenda{list-style:none;margin:0;padding:0;flex:1 1 180px}
+.grafico-legenda li{display:flex;align-items:baseline;gap:8px;padding:3px 0;font-size:.86rem;flex-wrap:wrap}
+.legenda-rotulo{min-width:0}
+.legenda-cor{width:10px;height:10px;border-radius:3px;flex:0 0 auto;position:relative;top:1px}
+.legenda-extra{color:var(--text-muted);font-size:.74rem}
+.legenda-valor{margin-left:auto;font-weight:700;white-space:nowrap}
+.kpi-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:12px}
+.kpi-cartao{background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.kpi-cartao strong{display:block;font-size:.98rem;line-height:1.2;overflow-wrap:anywhere}
+.kpi-cartao span{display:block;font-size:.7rem;color:var(--text-muted);margin-top:2px}
+.barra-linha{display:grid;grid-template-columns:minmax(86px,1fr) 1.6fr auto;grid-template-areas:'rotulo trilha valor';gap:8px;align-items:center;padding:3px 0;font-size:.85rem}
+.barra-rotulo{grid-area:rotulo;min-width:0}
+.barra-trilha{grid-area:trilha}
+.barra-valor{grid-area:valor}
+@media (max-width:560px){.barra-linha{grid-template-columns:1fr auto;grid-template-areas:'rotulo valor' 'trilha trilha'}}
+.barra-trilha{background:rgba(148,184,255,.12);border-radius:6px;height:10px;overflow:hidden}
+.barra-cheia{height:100%;border-radius:6px}
+.barra-valor{font-weight:700;white-space:nowrap}
+.bloco-lista-linha{margin:2px 0;font-size:.86rem}
+.dash-bloco .nota{margin-top:10px}
 </style>

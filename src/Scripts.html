@@ -4858,6 +4858,243 @@
       return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(iso || '');
     }
 
+
+    // Correcao 2.8.0: os blocos do Dashboard viram graficos e cartoes —
+    // total com partes vira rosquinha, outras quebras viram barras, a
+    // serie por mes vira colunas e parametros unicos viram cartoes.
+    var PALETA_GRAFICO = ['#4da3ff', '#ffb020', '#3ddc97', '#ff6b81', '#b388ff', '#4dd0e1', '#ffd54f', '#a1887f', '#90a4ae', '#7986cb', '#81c784', '#f06292', '#64b5f6', '#dce775'];
+
+    function _elNovo(tag, classe, texto) {
+      var e = document.createElement(tag);
+      if (classe) e.className = classe;
+      if (texto !== undefined && texto !== null) e.textContent = texto;
+      return e;
+    }
+
+    function _partesDeGrupo(valor) {
+      var chaves = Object.keys(valor);
+      if (chaves.length < 2) return null;
+      var primeiro = valor[chaves[0]];
+      if (typeof primeiro === 'number') {
+        var partes = [];
+        for (var i = 0; i < chaves.length; i++) {
+          if (typeof valor[chaves[i]] !== 'number') return null;
+          partes.push({ rotulo: rotuloCampo(chaves[i]), valor: valor[chaves[i]], valorTexto: _numBr(valor[chaves[i]]), extra: '' });
+        }
+        return { partes: partes, metrica: 'quantidade' };
+      }
+      if (primeiro && typeof primeiro === 'object' && !Array.isArray(primeiro)) {
+        var candidatas = ['valor_total', 'saldo', 'valor', 'quantidade'];
+        var metrica = null;
+        for (var m = 0; m < candidatas.length && !metrica; m++) {
+          var ok = true;
+          chaves.forEach(function (k) { if (typeof valor[k][candidatas[m]] !== 'number') ok = false; });
+          if (ok) metrica = candidatas[m];
+        }
+        if (!metrica) return null;
+        return {
+          metrica: metrica,
+          partes: chaves.map(function (k) {
+            var item = valor[k];
+            return {
+              rotulo: rotuloCampo(k),
+              valor: item[metrica],
+              valorTexto: valorCampoDashboard(metrica, item[metrica]),
+              extra: (metrica !== 'quantidade' && typeof item.quantidade === 'number') ? _numBr(item.quantidade) + ' registro(s)' : ''
+            };
+          })
+        };
+      }
+      return null;
+    }
+
+    function _ordenarPartes(partes) {
+      return partes.slice().sort(function (a, b) { return b.valor - a.valor; });
+    }
+
+    function _graficoRosca(grupo, totalTexto, totalRotulo) {
+      var ordenadas = _ordenarPartes(grupo.partes);
+      var positivas = ordenadas.filter(function (p) { return p.valor > 0; });
+      var soma = positivas.reduce(function (s, p) { return s + p.valor; }, 0);
+      var wrap = _elNovo('div', 'grafico-grupo');
+      var linha = _elNovo('div', 'grafico-rosca');
+      var area = _elNovo('div', 'rosca-area');
+      var svgNS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 42 42');
+      svg.setAttribute('class', 'rosca-svg');
+      var fundo = document.createElementNS(svgNS, 'circle');
+      fundo.setAttribute('cx', '21'); fundo.setAttribute('cy', '21'); fundo.setAttribute('r', '15.9155');
+      fundo.setAttribute('fill', 'none'); fundo.setAttribute('stroke', 'rgba(148,184,255,.14)'); fundo.setAttribute('stroke-width', '6');
+      svg.appendChild(fundo);
+      var acumulado = 0;
+      positivas.forEach(function (p, i) {
+        var fracao = soma > 0 ? (p.valor / soma) * 100 : 0;
+        var trecho = Math.max(fracao - 0.8, 0.2);
+        var c = document.createElementNS(svgNS, 'circle');
+        c.setAttribute('cx', '21'); c.setAttribute('cy', '21'); c.setAttribute('r', '15.9155');
+        c.setAttribute('fill', 'none');
+        c.setAttribute('stroke', PALETA_GRAFICO[i % PALETA_GRAFICO.length]);
+        c.setAttribute('stroke-width', '6');
+        c.setAttribute('stroke-dasharray', trecho + ' ' + (100 - trecho));
+        c.setAttribute('stroke-dashoffset', String(25 - acumulado));
+        svg.appendChild(c);
+        acumulado += fracao;
+      });
+      area.appendChild(svg);
+      var centro = _elNovo('div', 'rosca-centro');
+      centro.appendChild(_elNovo('strong', null, totalTexto));
+      centro.appendChild(_elNovo('span', null, totalRotulo));
+      area.appendChild(centro);
+      linha.appendChild(area);
+      if (soma > 0) {
+        var brutos = positivas.map(function (p) { return (p.valor / soma) * 100; });
+        var pisos = brutos.map(function (v) { return Math.floor(v); });
+        var resto = 100 - pisos.reduce(function (s, v) { return s + v; }, 0);
+        var ordemFracao = positivas.map(function (p, i) { return i; }).sort(function (a, b) { return (brutos[b] - pisos[b]) - (brutos[a] - pisos[a]); });
+        for (var ri = 0; ri < resto && ri < ordemFracao.length; ri++) pisos[ordemFracao[ri]]++;
+        positivas.forEach(function (p, i) { p._pct = pisos[i]; });
+      }
+      var legenda = _elNovo('ul', 'grafico-legenda');
+      ordenadas.forEach(function (p) {
+        var li = _elNovo('li', null);
+        var cor = _elNovo('span', 'legenda-cor');
+        cor.style.background = p.valor > 0 ? PALETA_GRAFICO[positivas.indexOf(p) % PALETA_GRAFICO.length] : '#54687f';
+        li.appendChild(cor);
+        li.appendChild(_elNovo('span', 'legenda-rotulo', p.rotulo));
+        if (p.extra) li.appendChild(_elNovo('span', 'legenda-extra', p.extra));
+        var pct = soma > 0 ? ' · ' + (p._pct || 0) + '%' : '';
+        li.appendChild(_elNovo('span', 'legenda-valor', p.valorTexto + pct));
+        legenda.appendChild(li);
+      });
+      linha.appendChild(legenda);
+      wrap.appendChild(linha);
+      return wrap;
+    }
+
+    function _graficoBarras(grupo, tituloGrupo, manterOrdem) {
+      var ordenadas = manterOrdem ? grupo.partes.slice() : _ordenarPartes(grupo.partes);
+      var max = 0;
+      ordenadas.forEach(function (p) { max = Math.max(max, Math.abs(p.valor)); });
+      var wrap = _elNovo('div', 'grafico-grupo');
+      if (tituloGrupo) wrap.appendChild(_elNovo('p', 'grafico-titulo', tituloGrupo));
+      ordenadas.forEach(function (p, i) {
+        var linha = _elNovo('div', 'barra-linha');
+        linha.appendChild(_elNovo('span', 'barra-rotulo', p.rotulo));
+        var trilha = _elNovo('div', 'barra-trilha');
+        var cheia = _elNovo('div', 'barra-cheia');
+        cheia.style.width = (max > 0 ? Math.max((Math.abs(p.valor) / max) * 100, p.valor !== 0 ? 2 : 0) : 0) + '%';
+        cheia.style.background = PALETA_GRAFICO[i % PALETA_GRAFICO.length];
+        trilha.appendChild(cheia);
+        linha.appendChild(trilha);
+        linha.appendChild(_elNovo('span', 'barra-valor', p.valorTexto + (p.extra ? ' · ' + p.extra : '')));
+        wrap.appendChild(linha);
+      });
+      return wrap;
+    }
+
+    function _graficoBarrasMeses(serie) {
+      var itens = serie.slice(-12);
+      var grupo = { metrica: 'valor_total', partes: itens.map(function (m) {
+        var partes = String(m.mes || '').split('-');
+        return {
+          rotulo: partes.length === 2 ? partes[1] + '/' + partes[0].slice(2) : String(m.mes || ''),
+          valor: Number(m.valor_total) || 0,
+          valorTexto: dinheiro(m.valor_total),
+          extra: _numBr(m.quantidade) + ' venda(s)'
+        };
+      }) };
+      return _graficoBarras(grupo, 'Vendas por mês', true);
+    }
+
+    function pintarBlocoVisual(cartao, bloco) {
+      var kpis = [];
+      var notas = [];
+      var roscas = [];
+      var outros = [];
+      var candidatosRosca = [];
+      Object.keys(bloco).forEach(function (chave) {
+        var valor = bloco[chave];
+        if (valor === null || valor === undefined) return;
+        if (typeof valor === 'string') { notas.push(valor); return; }
+        if (typeof valor === 'number' || typeof valor === 'boolean') {
+          kpis.push({ rotulo: rotuloCampo(chave), valorTexto: valorCampoDashboard(chave, valor), bruto: valor });
+          return;
+        }
+        if (Array.isArray(valor)) {
+          if (chave === 'por_mes' && valor.length) { outros.push(_graficoBarrasMeses(valor)); return; }
+          var lista = _elNovo('div', 'grafico-grupo');
+          lista.appendChild(_elNovo('p', 'grafico-titulo', rotuloCampo(chave)));
+          var linhasLista = 0;
+          valor.forEach(function (item) {
+            if (!item || typeof item !== 'object') return;
+            var partes = [];
+            if (item.data_vencimento) partes.push(_dataBr(item.data_vencimento));
+            if (typeof item.saldo === 'number') partes.push(dinheiro(item.saldo));
+            if (partes.length) { lista.appendChild(_elNovo('p', 'bloco-lista-linha', partes.join(' · '))); linhasLista++; }
+          });
+          if (linhasLista) outros.push(lista);
+          return;
+        }
+        var grupo = _partesDeGrupo(valor);
+        if (grupo && /^por_/.test(chave)) {
+          var temNegativo = grupo.partes.some(function (p) { return p.valor < 0; });
+          var positivas = grupo.partes.filter(function (p) { return p.valor > 0; });
+          if (!temNegativo && positivas.length >= 2) {
+            candidatosRosca.push({ grupo: grupo, chave: chave });
+            return;
+          }
+          if (positivas.length >= 1) { outros.push(_graficoBarras(grupo, rotuloCampo(chave))); return; }
+        }
+        Object.keys(valor).forEach(function (sub) {
+          var v = valor[sub];
+          if (typeof v === 'number') {
+            kpis.push({ rotulo: rotuloCampo(chave) + ' — ' + rotuloCampo(sub), valorTexto: valorCampoDashboard(sub, v), bruto: v });
+          }
+        });
+      });
+      if (candidatosRosca.length) {
+        var prioridadeRosca = ['por_status', 'por_tipo', 'por_categoria', 'por_canal'];
+        candidatosRosca.sort(function (a, b) {
+          var ia = prioridadeRosca.indexOf(a.chave); if (ia < 0) ia = 99;
+          var ib = prioridadeRosca.indexOf(b.chave); if (ib < 0) ib = 99;
+          return ia - ib;
+        });
+        roscas.push(candidatosRosca[0]);
+        for (var ci = 1; ci < candidatosRosca.length; ci++) {
+          outros.push(_graficoBarras(candidatosRosca[ci].grupo, rotuloCampo(candidatosRosca[ci].chave)));
+        }
+      }
+      roscas.forEach(function (r) {
+        var soma = r.grupo.partes.reduce(function (s, p) { return s + (p.valor > 0 ? p.valor : 0); }, 0);
+        var totalTexto = null;
+        var totalRotulo = rotuloCampo(r.chave);
+        for (var i = 0; i < kpis.length; i++) {
+          if (typeof kpis[i].bruto === 'number' && Math.abs(kpis[i].bruto - soma) < 0.005) {
+            totalTexto = kpis[i].valorTexto;
+            totalRotulo = kpis[i].rotulo;
+            kpis.splice(i, 1);
+            break;
+          }
+        }
+        if (totalTexto === null) totalTexto = valorCampoDashboard(r.grupo.metrica, soma);
+        cartao.appendChild(_elNovo('p', 'grafico-titulo', rotuloCampo(r.chave)));
+        cartao.appendChild(_graficoRosca(r.grupo, totalTexto, totalRotulo));
+      });
+      if (kpis.length) {
+        var grade = _elNovo('div', 'kpi-grade');
+        kpis.forEach(function (k) {
+          var c = _elNovo('div', 'kpi-cartao');
+          c.appendChild(_elNovo('strong', null, k.valorTexto));
+          c.appendChild(_elNovo('span', null, k.rotulo));
+          grade.appendChild(c);
+        });
+        cartao.appendChild(grade);
+      }
+      outros.forEach(function (no) { cartao.appendChild(no); });
+      notas.forEach(function (n) { cartao.appendChild(_elNovo('p', 'nota', n)); });
+    }
+
     function _pintarDashboard(d, textoResumo) {
       var resumo = document.getElementById('resumo-dashboard');
       var caixa = document.getElementById('dashboard-blocos');
@@ -4873,12 +5110,7 @@
           var titulo = document.createElement('h3');
           titulo.textContent = TITULOS_BLOCOS_DASHBOARD[chave];
           cartao.appendChild(titulo);
-          var dl = document.createElement('dl');
-          dl.className = 'detalhe-campos';
-          linhasDoBloco(bloco).forEach(function (par) {
-            linhaBloco(par[0], par[1]).forEach(function (no) { dl.appendChild(no); });
-          });
-          cartao.appendChild(dl);
+          pintarBlocoVisual(cartao, bloco);
           caixa.appendChild(cartao);
         });
         if (d.ocultos && d.ocultos.length) {
@@ -4903,12 +5135,10 @@
         var titulo = document.createElement('h3');
         titulo.textContent = 'Vendas por categoria (período)';
         cartaoS1.appendChild(titulo);
-        var dl = document.createElement('dl');
-        dl.className = 'detalhe-campos';
-        d.series.vendas_por_categoria.slice(0, 8).forEach(function (c) {
-          linhaBloco(c.categoria, dinheiro(c.valor_total) + ' · ' + _numBr(c.quantidade_itens) + ' item(ns)').forEach(function (no) { dl.appendChild(no); });
-        });
-        cartaoS1.appendChild(dl);
+        var grupoCat = { metrica: 'valor_total', partes: d.series.vendas_por_categoria.slice(0, 8).map(function (c) {
+          return { rotulo: c.categoria, valor: c.valor_total, valorTexto: dinheiro(c.valor_total), extra: _numBr(c.quantidade_itens) + ' item(ns)' };
+        }) };
+        cartaoS1.appendChild(_graficoBarras(grupoCat, null));
         extra.appendChild(cartaoS1);
       }
       if (d.series.movimentacoes_recentes && d.series.movimentacoes_recentes.length) {
